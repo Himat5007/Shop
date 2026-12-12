@@ -1,10 +1,13 @@
 import express from 'express';
-// Replace: const db = new DatabaseSync('shop.db');
-const DB_PATH = process.env.DB_PATH || 'shop.db';
-const db = new DatabaseSync(DB_PATH);
+import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
 
-const db = new DatabaseSync('shop.db');
+const DB_PATH = process.env.DB_PATH || 'shop.db';
+mkdirSync(dirname(DB_PATH), { recursive: true });
+const db = new DatabaseSync(DB_PATH);
+
 db.exec(`CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT);
 CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, data TEXT, stock INTEGER);
 CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, data TEXT, status TEXT, created INTEGER, sent INTEGER);`);
