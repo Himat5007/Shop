@@ -1,0 +1,294 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import './style.css';
+
+let token = localStorage.getItem('token') || '';
+
+
+
+async function api(url, method = 'GET', body) {
+  const r = await fetch('/api/' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: token }, body: body && JSON.stringify(body) });
+  const d = await r.json();
+  if (!r.ok) {
+    if (r.status === 401) {
+      localStorage.removeItem('token');
+      token = '';
+      window.dispatchEvent(new Event('unauthorized'));
+      const err = Error(d.error || 'Please log in');
+      err.status = 401;
+      throw err;
+    }
+    throw Error(d.error);
+  }
+  return d;
+}
+const shrink = async file => {
+  const b = await createImageBitmap(file), k = Math.min(1, 900 / Math.max(b.width, b.height));
+  const c = Object.assign(document.createElement('canvas'), { width: b.width * k, height: b.height * k });
+  c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+  return c.toDataURL('image/webp', 0.8);
+};
+const run = fn => async (...a) => { try { await fn(...a); } catch (e) { alert(e.message); } };
+const withUnit = (qty, unit) => unit ? `${qty} ${unit}` : `${qty}`;
+
+function Gallery({ images }) {
+  const ref = useRef(), [i, setI] = useState(0);
+  const go = n => ref.current.scrollTo({ left: n * ref.current.clientWidth, behavior: 'smooth' });
+  return <div>
+    <div className="slides" ref={ref} onScroll={e => setI(Math.round(e.target.scrollLeft / e.target.clientWidth))}>
+      {images.map((s, n) => <img key={n} src={s} alt="" />)}
+    </div>
+    {images.length > 1 && <div className="row center">
+      <button disabled={!i} onClick={() => go(i - 1)}>‹</button>
+      {images.map((s, n) => <img key={n} className={'thumb' + (n === i ? ' on' : '')} src={s} alt="" onClick={() => go(n)} />)}
+      <button disabled={i === images.length - 1} onClick={() => go(i + 1)}>›</button>
+    </div>}
+  </div>;
+}
+
+function Product({ p, money, close, add }) {
+  const [qty, setQty] = useState(1);
+  const off = p.oldPrice > p.price && Math.round(100 - p.price / p.oldPrice * 100);
+  return <div className="sheet"><div>
+    <button className="close" onClick={close}>✕</button>
+    <Gallery images={p.images} />
+    <h3 className="tab">Overview</h3>
+    <h2>{p.name}</h2>
+    {off > 0 && <p className="off">{off}% off</p>}
+    <p>{p.description}</p><p className="mute">{p.stock} {p.unit || 'pcs'} in stock</p>
+    <div className="row center qty"><button disabled={qty < 2} onClick={() => setQty(qty - 1)}>−</button><b>{withUnit(qty, p.unit)}</b><button onClick={() => setQty(qty + 1)}>+</button></div>
+    <button className="cta" onClick={() => add(p, qty)}>Add for {money(p.price * qty)} {off > 0 && <s>{money(p.oldPrice * qty)}</s>}</button>
+  </div></div>;
+}
+
+function Login({ done }) {
+  return <form className="box" onSubmit={run(async e => {
+    e.preventDefault();
+    token = (await api('login', 'POST', Object.fromEntries(new FormData(e.target)))).token;
+    localStorage.setItem('token', token); done();
+  })}><h2>Log in</h2><input name="username" placeholder="Username" required /><input name="password" type="password" placeholder="Password" required /><button className="cta">Log in</button></form>;
+}
+
+function Dashboard({ products, money }) {
+  const [orders, setOrders] = useState([]);
+  const load = run(async () => setOrders(await api('orders')));
+  useEffect(() => { load(); }, []);
+
+  const today = t => t && new Date(t).toDateString() === new Date().toDateString();
+  const units = list => list.reduce((n, o) => n + o.items.reduce((m, i) => m + i.qty, 0), 0);
+  const sent = orders.filter(o => o.status === 'sent' && today(o.sent));
+  const pending = orders.filter(o => o.status === 'pending');
+
+  // Delivered today, grouped per product
+  const deliveredMap = {};
+  sent.forEach(o => o.items.forEach(i => {
+    if (!deliveredMap[i.id]) deliveredMap[i.id] = { name: i.name, unit: i.unit || '', qty: 0 };
+    deliveredMap[i.id].qty += i.qty;
+  }));
+  const delivered = Object.entries(deliveredMap).map(([id, v]) => ({ id: +id, ...v }));
+
+  const ordersToday = orders.filter(o => today(o.created) && o.status !== 'cancelled').length;
+  const totalStock = products.reduce((n, p) => n + p.stock, 0);
+
+  return <>
+    <div className="stats">
+      <div className="box">Orders today<b>{ordersToday}</b></div>
+      <div className="box">Pending orders<b>{pending.length}</b></div>
+      <div className="box">Units delivered today<b>{units(sent)}</b></div>
+      <div className="box">Units in stock<b>{totalStock}</b></div>
+    </div>
+
+    {/* ✅ نن ورځ تحویل شوي جنسونه — هر جنس ځانته */}
+    <div className="box"><h3>✅ Units delivered today</h3>
+      {!delivered.length && <p className="mute">Nothing delivered yet today.</p>}
+      {delivered.map(d => <div className="row" key={d.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 6 }}>
+        <span style={{ flex: 1 }}>{d.name}</span>
+        <b>{withUnit(d.qty, d.unit)}</b>
+      </div>)}
+    </div>
+
+    {/* 📦 په ستاک کې پاتې جنسونه — هر جنس ځانته */}
+    <div className="box"><h3>📦 Units in stock</h3>
+      {!products.length && <p className="mute">No products yet.</p>}
+      {products.map(p => <div className="row" key={p.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 6 }}>
+        <img className="thumb" src={p.images[0]} alt="" />
+        <span style={{ flex: 1 }}>{p.name}<br /><small className="mute">{p.category}</small></span>
+        <b className={p.stock === 0 ? 'off' : ''}>{withUnit(p.stock, p.unit)}</b>
+      </div>)}
+    </div>
+
+    {/* ⏳ پاتې فرمایشونه — چاته څه پاتې دي */}
+    <div className="box"><h3>⏳ Pending orders</h3>
+      {!pending.length && <p className="mute">No pending orders.</p>}
+      {pending.map(o => <div key={o.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 8, marginTop: 8 }}>
+        <b>#{o.id} — {o.shopkeeper}</b>
+        <div className="mute">{o.address}{o.phone ? ' · ' + o.phone : ''}</div>
+        {o.items.map(i => <div key={i.id}>{withUnit(i.qty, i.unit)} × {i.name}</div>)}
+        <div className="row" style={{ marginTop: 6 }}>
+          <button onClick={run(async () => { await api(`orders/${o.id}/sent`, 'POST'); load(); window.dispatchEvent(new Event('reload')); })}>Mark sent</button>
+          <button onClick={run(async () => { await api(`orders/${o.id}/cancelled`, 'POST'); load(); window.dispatchEvent(new Event('reload')); })}>Cancel</button>
+        </div>
+      </div>)}
+    </div>
+
+    {/* 🗂️ ټول فرمایشونه — تاریخچه */}
+    <div className="box"><h3>🗂️ All orders</h3>
+      {!orders.length && <p className="mute">No orders yet.</p>}
+      {orders.map(o => <div key={o.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 8, marginTop: 8 }}>
+        <b>#{o.id} {o.shopkeeper}</b> <span className={'tag ' + o.status}>{o.status}</span>
+        <div className="mute">{o.address} · {o.phone} · {new Date(o.created).toLocaleString()}</div>
+        {o.items.map(i => <div key={i.id}>{withUnit(i.qty, i.unit)} × {i.name}</div>)}
+        <b>{money(o.items.reduce((n, i) => n + i.qty * i.price, 0))}</b>
+      </div>)}
+    </div>
+  </>;
+}
+
+
+
+const blank = { name: '', category: '', description: '', price: '', oldPrice: '', unit: '', stock: '', images: [] };
+
+function ShopSettings({ data, reload }) {
+  const [s, setS] = useState({ ...data.settings, username: '', password: '' });
+  const [newUnit, setNewUnit] = useState(''), [newCat, setNewCat] = useState('');
+  const units = data.units || [], categories = data.categories || [];
+  const oldServer = data.units === undefined;
+  const saveList = run(async patch => { await api('settings', 'PUT', patch); await reload(); });
+  const field = (obj, set, key, label, type = 'text') => <label>{label}<input type={type} step="any" value={obj[key] ?? ''} onChange={e => set({ ...obj, [key]: e.target.value })} /></label>;
+  const addTo = (key, list, value, reset) => {
+    const v = value.trim(); reset('');
+    if (!v || list.some(x => x.toLowerCase() === v.toLowerCase())) return;
+    saveList({ [key]: [...list, v] });
+  };
+  return <>
+    <div className="box"><h2>Shop settings</h2>
+      {oldServer && <p className="off">⚠ The server is out of date — it isn’t returning unit lists. Stop it and run <code>npm start</code> again, then reload this page.</p>}
+      {field(s, setS, 'name', 'Shop name')}{field(s, setS, 'currency', 'Currency')}
+      <label>Logo<input type="file" accept="image/*" onChange={run(async e => setS({ ...s, logo: await shrink(e.target.files[0]) }))} /></label>
+      {s.logo && <img className="thumb" src={s.logo} alt="Logo" />}
+      {field(s, setS, 'username', 'New username (optional)')}{field(s, setS, 'password', 'New password (optional)', 'password')}
+      <button className="cta" onClick={run(async () => { await api('settings', 'PUT', s); await reload(); alert('Saved'); })}>Save settings</button>
+    </div>
+    <div className="box"><h2>Units &amp; categories</h2>
+      <p className="mute">Press “+ Add” — it saves immediately. These become choices in the product form.</p>
+      <label>Units</label>
+      <div className="row">
+        <input value={newUnit} onChange={e => setNewUnit(e.target.value)} placeholder="e.g. kg, pcs, package, box" />
+        <button type="button" onClick={() => addTo('units', units, newUnit, setNewUnit)}>+ Add unit</button>
+      </div>
+      <div className="chips">{units.map(u => <span className="chip" key={u}>{u}<button type="button" title="Remove" onClick={() => saveList({ units: units.filter(x => x !== u) })}>✕</button></span>)}</div>
+      <label>Categories</label>
+      <div className="row">
+        <input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="e.g. Drinks, Snacks" />
+        <button type="button" onClick={() => addTo('categories', categories, newCat, setNewCat)}>+ Add category</button>
+      </div>
+      <div className="chips">{categories.map(c => <span className="chip" key={c}>{c}<button type="button" title="Remove" onClick={() => saveList({ categories: categories.filter(x => x !== c) })}>✕</button></span>)}</div>
+    </div>
+  </>;
+}
+
+function ProductSettings({ data, reload }) {
+  const [p, setP] = useState(blank);
+  const units = data.units || [], categories = data.categories || [];
+  const field = (obj, set, key, label, type = 'text') => <label>{label}<input type={type} step="any" value={obj[key] ?? ''} onChange={e => set({ ...obj, [key]: e.target.value })} /></label>;
+  const unitList = [...new Set([...units, ...(p.unit ? [p.unit] : [])])];
+  const editing = !!p.id;
+  return <>
+    <div className="box"><h2>{editing ? 'Edit product #' + p.id : 'Add product'}</h2>
+      {field(p, setP, 'name', 'Name')}
+      <label>Category<input list="category-list" value={p.category} onChange={e => setP({ ...p, category: e.target.value })} /></label>
+      <datalist id="category-list">{categories.map(c => <option key={c} value={c} />)}</datalist>
+      {field(p, setP, 'description', 'Description')}
+      {field(p, setP, 'price', 'Price', 'number')}{field(p, setP, 'oldPrice', 'Old price (optional)', 'number')}
+      <label>Unit<select value={p.unit ?? ''} onChange={e => setP({ ...p, unit: e.target.value })}>
+        <option value="">— none —</option>
+        {unitList.map(u => <option key={u} value={u}>{u}</option>)}
+      </select></label>
+      {field(p, setP, 'stock', 'Stock', 'number')}
+      <label>Images<input type="file" accept="image/*" multiple onChange={run(async e => { const added = await Promise.all([...e.target.files].map(shrink)); setP(v => ({ ...v, images: [...v.images, ...added] })); e.target.value = ''; })} /></label>
+      <div className="row">{p.images.map((src, n) => <img key={n} className="thumb" src={src} alt="" title="Click to remove" onClick={() => setP({ ...p, images: p.images.filter((_, i) => i !== n) })} />)}</div>
+      <small>Click a picture to remove it.</small>
+      <div className="row">
+        <button className="cta" style={{ flex: 1 }} onClick={run(async () => { await api('products', 'POST', { ...p, price: +p.price, oldPrice: +p.oldPrice, stock: +p.stock }); setP(blank); await reload(); })}>
+          {editing ? 'Update product' : 'Save product'}
+        </button>
+        {editing && <button type="button" style={{ flex: 1 }} onClick={() => setP(blank)}>Cancel</button>}
+      </div>
+    </div>
+    <div className="box"><h2>All products ({data.products.length})</h2>
+      {!data.products.length && <p className="mute">No products yet. Add your first one above.</p>}
+      {data.products.map(x => <div className="row" key={x.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 8 }}>
+        <img className="thumb" src={x.images[0]} alt="" />
+        <span style={{ flex: 1 }}>{x.name}<br /><small className="mute">{x.category} · {x.stock}{x.unit ? ' ' + x.unit : ''}</small></span>
+        <button onClick={() => { setP(x); scrollTo(0, 0); }}>Edit</button>
+        <button onClick={run(async () => { if (confirm('Delete ' + x.name + '?')) { await api('products/' + x.id, 'DELETE'); if (p.id === x.id) setP(blank); await reload(); } })}>Delete</button>
+      </div>)}
+    </div>
+  </>;
+}
+
+function Settings({ data, reload }) {
+  const [tab, setTab] = useState('shop');
+  return <>
+    <div className="box" style={{ padding: 6 }}>
+      <div className="row" style={{ gap: 6 }}>
+        <button style={{ flex: 1 }} className={tab === 'shop' ? 'on' : ''} onClick={() => setTab('shop')}>🏪 Shop &amp; units</button>
+        <button style={{ flex: 1 }} className={tab === 'products' ? 'on' : ''} onClick={() => setTab('products')}>📦 Products</button>
+      </div>
+    </div>
+    {tab === 'shop' && <ShopSettings data={data} reload={reload} />}
+    {tab === 'products' && <ProductSettings data={data} reload={reload} />}
+  </>;
+}
+
+
+function App() {
+  const [data, setData] = useState(), [page, setPage] = useState('shop'), [cat, setCat] = useState(''), [open, setOpen] = useState(), [cart, setCart] = useState([]), [, refresh] = useState(0);
+  const reload = run(async () => { const d = await api('data'); setData(d); document.title = d.settings.name; });
+  useEffect(() => { reload(); addEventListener('reload', reload); return () => removeEventListener('reload', reload); }, []);
+  if (!data) return <p>Loading…</p>;
+  const { settings, products } = data, money = n => settings.currency + Number(n).toFixed(2);
+  const cats = [...new Set(products.map(p => p.category))];
+  const add = (p, qty) => { setCart(c => [...c.filter(i => i.id !== p.id), { id: p.id, name: p.name, price: p.price, unit: p.unit || '', qty: qty + (c.find(i => i.id === p.id)?.qty || 0) }]); setOpen(); };
+  const card = (key, img, label, price, click) => <button className="card" key={key} onClick={click}><img src={img} alt="" /><span>{label}</span>{price && <b>{price}</b>}</button>;
+  const needLogin = page !== 'shop' && !token;
+  return <>
+    <header>{settings.logo && <img src={settings.logo} alt="" />}<h1>{settings.name}</h1></header>
+    <nav>{['shop', 'cart', 'dashboard', 'settings'].map(n => <button key={n} className={page === n ? 'on' : ''} onClick={() => { setPage(n); setCat(''); if (n === 'shop') reload(); }}>{n}{n === 'cart' && cart.length ? ` (${cart.length})` : ''}</button>)}</nav>
+    <main>
+      {needLogin && <Login done={() => refresh(n => n + 1)} />}
+    
+{page === 'shop' && <>
+  <div className="row cats">
+    <button className={cat === '' ? 'on' : ''} onClick={() => setCat('')}>All</button>
+    {cats.map(c => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}
+  </div>
+  <div className="grid">
+    {products
+      .filter(p => !cat || p.category === cat)
+      .map(p => card(p.id, p.images[0], p.name,
+        <>{money(p.price)}{p.unit && <small> / {p.unit}</small>}</>,
+        () => setOpen(p)))}
+  </div>
+  {!products.length && <p>No products yet. Add them in Settings → Products.</p>}
+</>}
+
+    
+      {page === 'cart' && !needLogin && <form className="box" onSubmit={run(async e => {
+        e.preventDefault();
+        await api('orders', 'POST', { ...Object.fromEntries(new FormData(e.target)), items: cart });
+        setCart([]); setPage('dashboard');
+      })}>
+        <h2>New order</h2>
+        {cart.map(i => <div className="row" key={i.id}><span>{withUnit(i.qty, i.unit)} × {i.name}</span><b>{money(i.qty * i.price)}</b><button type="button" onClick={() => setCart(cart.filter(c => c !== i))}>✕</button></div>)}
+        <h3>Total {money(cart.reduce((n, i) => n + i.qty * i.price, 0))}</h3>
+        <input name="shopkeeper" placeholder="Shopkeeper name" required /><input name="phone" placeholder="Phone" /><input name="address" placeholder="Shop address" required />
+        <button className="cta" disabled={!cart.length}>Place order</button>
+      </form>}
+      {page === 'dashboard' && !needLogin && <Dashboard products={products} money={money} />}
+      {page === 'settings' && !needLogin && <Settings data={data} reload={reload} />}
+    </main>
+    {open && <Product p={open} money={money} close={() => setOpen()} add={add} />}
+  </>;
+}
+createRoot(document.getElementById('root')).render(<App />);
