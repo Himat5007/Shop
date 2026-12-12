@@ -1,5 +1,7 @@
 import express from 'express';
-import { DatabaseSync } from 'node:sqlite';
+// Replace: const db = new DatabaseSync('shop.db');
+const DB_PATH = process.env.DB_PATH || 'shop.db';
+const db = new DatabaseSync(DB_PATH);
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const db = new DatabaseSync('shop.db');
