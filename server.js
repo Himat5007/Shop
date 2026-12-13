@@ -90,17 +90,18 @@ app.delete('/api/products/:id', auth, async (req, res) => {
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.post('/api/orders', auth, async (req, res) => {
+app.post('/api/products', auth, async (req, res) => {
   try {
-    const { shopkeeper, phone, address, items } = req.body;
-    const all = await products();
-    if (!shopkeeper || !address || !items?.length) bad('Shopkeeper, address and items are required');
-    const lines = items.map(i => {
-      const p = all.find(x => x.id === i.id);
-      if (!p || !Number.isInteger(i.qty) || i.qty < 1) bad('Invalid item');
-      return { id: p.id, name: p.name, price: p.price, qty: i.qty, unit: p.unit || '' };
-    });
-    await q("INSERT INTO orders(data,status,created) VALUES(?,'pending',?)", [JSON.stringify({ shopkeeper, phone, address, items: lines }), Date.now()]);
+    // ۱. دلته باید buyPrice هم اضافه شي:
+    const { id, stock, name, category, description, price, oldPrice, buyPrice, images, unit } = req.body;
+    
+    if (!name || !category || !(price > 0) || !Number.isInteger(stock) || stock < 0 || !images?.length) bad('Name, category, price, stock and an image are required');
+    
+    // ۲. دلته هم buyPrice ته اړتیا ده ترڅو ډیټابیس ته ولیږي:
+    const data = JSON.stringify({ name, category, description, price, oldPrice, buyPrice: buyPrice || 0, unit: unit || '', images });
+    
+    if (id) await q('UPDATE products SET data=?, stock=? WHERE id=?', [data, stock, id]);
+    else await q('INSERT INTO products(data,stock) VALUES(?,?)', [data, stock]);
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
