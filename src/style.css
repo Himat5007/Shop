@@ -1,7 +1,8 @@
 *{box-sizing:border-box}body{margin:0;background:#f6f8f8;color:#111;font:16px/1.5 system-ui,sans-serif}
 header{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#fff}header img{height:40px}h1{font-size:20px;margin:0}
 nav{display:flex;background:#fff;position:sticky;top:0;z-index:1;border-bottom:1px solid #e3e8e8}nav button{flex:1;border:0;border-radius:0;text-transform:capitalize}nav .on{border-bottom:3px solid #14998e;color:#14998e}
-main{max-width:720px;margin:auto;padding:12px}button,input{font:inherit;padding:8px 12px;border:1px solid #d5dddd;border-radius:8px;background:#fff;color:inherit}button{cursor:pointer}button:disabled{opacity:.4}
+main{margin:auto;padding:12px;width: 100%;}
+button,input{font:inherit;padding:8px 12px;border:1px solid #d5dddd;border-radius:8px;background:#fff;color:inherit}button{cursor:pointer}button:disabled{opacity:.4}
 input{display:block;width:100%;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:8px}.card{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;box-shadow:0 1px 4px #0001;font-size:14px}.card img{width:100%;height:130px;object-fit:contain}
 .box{background:#fff;border-radius:12px;padding:14px;margin-bottom:10px}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.center{justify-content:center}
@@ -23,8 +24,7 @@ small{font-weight:400;color:#667;font-size:12px}
 /* =========================================
    PROFESSIONAL DASHBOARD (MATCHING IMAGE)
    ========================================= */
-
-.pro-dashboard { background: #f4f7f6; padding-bottom: 40px; }
+.pro-dashboard { background: #f4f7f6; padding: 10px; border-radius: 12px;}
 .pro-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 20px; }
 .pro-card { background: #fff; border-radius: 12px; padding: 20px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.03); position: relative; overflow: hidden; border-bottom: 4px solid transparent; }
 .pro-card::before { content: ''; position: absolute; right: -20px; top: -20px; width: 100px; height: 100px; background: currentColor; opacity: 0.05; border-radius: 50%; }
@@ -42,15 +42,13 @@ small{font-weight:400;color:#667;font-size:12px}
   .pro-main-grid { grid-template-columns: 1fr; } 
 }
 
-/* Dark Green Section Headers */
 .pro-section { background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
 .dark-header { border: 1px solid #e2e8f0; }
 .section-title { background: #114b32; color: #fff; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
 .section-title h3 { margin: 0; font-size: 16px; font-weight: 600; }
-.date-pills { display: flex; gap: 10px; align-items: center; font-size: 12px; }
-.date-pills input { padding: 4px 8px; border-radius: 6px; border: none; outline: none; }
+.date-pills { display: flex; gap: 10px; align-items: center; font-size: 12px; color: #333;}
+.date-pills input { padding: 4px 8px; border-radius: 6px; border: none; outline: none; width: auto;}
 
-/* Sales & Profit Layout */
 .sales-inner { padding: 20px; }
 .mini-stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-bottom: 25px; }
 .mini-stat { border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; display: flex; align-items: center; gap: 10px; background: #f8fafc; }
@@ -78,14 +76,12 @@ small{font-weight:400;color:#667;font-size:12px}
 .summary-info b { display: block; font-size: 13px; color: #1e293b; }
 .summary-info span { display: block; font-size: 12px; color: #64748b; }
 
-/* Pending Orders (Empty State) */
-.pending-content { padding: 20px; display: flex; justify-content: center; align-items: center; height: calc(100% - 50px); }
+.pending-content { padding: 20px; display: flex; justify-content: center; align-items: center; min-height: 250px; }
 .empty-pending { text-align: center; }
 .check-circle { width: 80px; height: 80px; background: #10b981; color: #fff; font-size: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 15px auto; box-shadow: 0 0 0 10px #d1fae5; }
 .empty-pending h2 { color: #114b32; margin: 0 0 5px 0; font-size: 20px; }
 .empty-pending p { color: #64748b; margin: 0; }
 
-/* Pending List (When there are orders) */
 .pending-list { width: 100%; display: flex; flex-direction: column; gap: 10px; }
 .p-order { border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; }
 .p-head { display: flex; justify-content: space-between; margin-bottom: 10px; }
@@ -94,7 +90,6 @@ small{font-weight:400;color:#667;font-size:12px}
 .p-actions button { flex: 1; padding: 6px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; background: #f1f5f9; }
 .p-actions .btn-green { background: #10b981; color: #fff; }
 
-/* Pro Tables */
 .table-responsive { overflow-x: auto; }
 .pro-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .pro-table th { background: #f8fafc; color: #64748b; font-weight: 600; padding: 15px; text-align: left; border-bottom: 2px solid #e2e8f0; }
@@ -102,7 +97,6 @@ small{font-weight:400;color:#667;font-size:12px}
 .pro-table tfoot td { background: #ecfdf5; border-bottom: none; }
 .table-thumb { width: 30px; height: 30px; object-fit: contain; border-radius: 4px; }
 
-/* Delivered Today List */
 .delivered-list { padding: 15px; display: flex; flex-direction: column; gap: 10px; }
 .deliv-card { display: flex; align-items: center; gap: 15px; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 10px; border-radius: 8px; position: relative; }
 .deliv-card img { width: 40px; height: 40px; object-fit: contain; }
