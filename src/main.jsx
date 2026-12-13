@@ -365,8 +365,8 @@ function ProductSettings({ data, reload }) {
       <label>Category<input list="category-list" value={p.category} onChange={e => setP({ ...p, category: e.target.value })} /></label>
       <datalist id="category-list">{categories.map(c => <option key={c} value={c} />)}</datalist>
       {field(p, setP, 'description', 'Description')}
-      {field(p, setP, 'price', 'Selling Price (پلورنې قیمت)', 'number')}
-      {field(p, setP, 'buyPrice', 'Cost Price (د اخیستلو قیمت - د ګټې لپاره)', 'number')}
+      {field(p, setP, 'price', 'Selling Price', 'number')}
+      {field(p, setP, 'buyPrice', 'Cost Price (د اخیستلو قیمت)', 'number')}
       {field(p, setP, 'oldPrice', 'Old price (optional)', 'number')}
       <label>Unit<select value={p.unit ?? ''} onChange={e => setP({ ...p, unit: e.target.value })}>
         <option value="">— none —</option>
