@@ -126,12 +126,13 @@ function Dashboard({ products, money, settings }) {
   useEffect(() => { load(); }, []);
 
   const today = t => t && new Date(t).toDateString() === new Date().toDateString();
-  const sent = orders.filter(o => o.status === 'sent' && today(o.sent));
+  const sentToday = orders.filter(o => o.status === 'sent' && today(o.sent));
+  const allSent = orders.filter(o => o.status === 'sent'); // د بیرته راګرځولو لپاره ټول تحویل شوي
   const pending = orders.filter(o => o.status === 'pending');
   const ordersToday = orders.filter(o => today(o.created) && o.status !== 'cancelled').length;
 
   const deliveredMap = {};
-  sent.forEach(o => o.items.forEach(i => {
+  sentToday.forEach(o => o.items.forEach(i => {
     if (!deliveredMap[i.id]) deliveredMap[i.id] = { id: i.id, name: i.name, unit: i.unit || '', qty: 0 };
     deliveredMap[i.id].qty += i.qty;
   }));
@@ -160,10 +161,14 @@ function Dashboard({ products, money, settings }) {
   
   const salesList = Object.values(salesMap);
   const reportProfit = totalRevenue - totalCost;
+  
+  // د ستاک ټولیز ارزښت محاسبه
   const totalStockValue = products.reduce((sum, p) => sum + (p.stock * (Number(p.price) || 0)), 0);
   const maxVal = Math.max(totalRevenue, totalCost, reportProfit > 0 ? reportProfit : 10);
 
   return <div className="pro-dashboard">
+    
+    {/* پورتنۍ کارتونه */}
     <div className="pro-stats-grid">
       <div className="pro-card stat-green">
         <div className="stat-icon">🛒</div>
@@ -179,11 +184,16 @@ function Dashboard({ products, money, settings }) {
       </div>
       <div className="pro-card stat-light">
         <div className="stat-icon">📦</div>
-        <div className="stat-info"><span>Total in Stock</span><b>{products.reduce((n, p) => n + p.stock, 0)}</b></div>
+        <div className="stat-info">
+          <span>Stock Value</span>
+          {/* اوس د شمېر پرځای روپۍ ښیي */}
+          <b style={{fontSize: '22px'}}>{money(totalStockValue)}</b>
+        </div>
       </div>
     </div>
 
     <div className="pro-main-grid">
+      {/* Sales & Profit */}
       <div className="pro-section dark-header">
         <div className="section-title">
           <h3>📈 Sales & Profit Report</h3>
@@ -229,6 +239,7 @@ function Dashboard({ products, money, settings }) {
         </div>
       </div>
 
+      {/* Pending Orders */}
       <div className="pro-section dark-header pending-section">
         <div className="section-title"><h3>⏳ Pending Orders</h3></div>
         <div className="pending-content">
@@ -256,6 +267,7 @@ function Dashboard({ products, money, settings }) {
     </div>
 
     <div className="pro-main-grid">
+      {/* Current Stock */}
       <div className="pro-section dark-header">
         <div className="section-title"><h3>📦 Current Stock Inventory</h3></div>
         <div className="table-responsive">
@@ -274,26 +286,53 @@ function Dashboard({ products, money, settings }) {
         </div>
       </div>
 
+      {/* Delivered Orders (Return Option) */}
       <div className="pro-section dark-header">
-        <div className="section-title"><h3>✅ Delivered Today</h3></div>
-        <div className="delivered-list">
-          {delivered.length === 0 ? <p className="mute center-text">Nothing delivered today.</p> : delivered.map(d => {
-            const p = products.find(x => x.id === d.id);
-            return (
-              <div className="deliv-card" key={d.id}>
-                {p && p.images[0] && <img src={p.images[0]} alt="" />}
-                <div className="deliv-info"><h4>{d.name}</h4><div className="deliv-qty">{withUnit(d.qty, d.unit)}</div></div>
-                <div className="deliv-check">✓</div>
-              </div>
-            );
-          })}
+        <div className="section-title"><h3>🚚 Delivered Orders (Return)</h3></div>
+        <div className="table-responsive" style={{maxHeight: '350px', overflowY: 'auto'}}>
+          <table className="pro-table">
+            <thead>
+              <tr>
+                <th>Order / Customer</th>
+                <th>Total</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allSent.length === 0 && <tr><td colSpan="3" className="center-text mute">No delivered orders yet.</td></tr>}
+              {allSent.map(o => (
+                <tr key={o.id}>
+                  <td>
+                    <b>#{o.id}</b> - {o.shopkeeper}<br/>
+                    <small className="mute">{new Date(o.sent).toLocaleDateString()}</small>
+                  </td>
+                  <td style={{fontWeight: 'bold'}}>{money(o.items.reduce((n, i) => n + i.qty * i.price, 0))}</td>
+                  <td>
+                    <button 
+                      className="btn-cancel" 
+                      style={{padding: '6px 12px', fontSize:'12px', borderRadius: '6px', border: 'none', cursor: 'pointer'}} 
+                      onClick={run(async () => {
+                        if(confirm('ایا غواړئ دا فرمایش بیرته راوګرځوئ؟ (Return order #' + o.id + '?). جنس به بیرته ستاک ته ورزیات شي.')) {
+                          await api(`orders/${o.id}/cancelled`, 'POST'); 
+                          load(); 
+                          window.dispatchEvent(new Event('reload'));
+                        }
+                      })}
+                    >
+                      ↩ Return
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
+
     {invoice && <OrderInvoice order={invoice} settings={settings} money={money} close={() => setInvoice(null)} />}
   </div>;
 }
-
 const blank = { name: '', category: '', description: '', price: '', buyPrice: '', oldPrice: '', unit: '', stock: '', images: [] };
 
 function ShopSettings({ data, reload }) {
