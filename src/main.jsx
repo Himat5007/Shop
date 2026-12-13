@@ -112,22 +112,20 @@ function OrderInvoice({ order, settings, money, close }) {
     </div>
   );
 }
-
 function Dashboard({ products, money, settings }) {
   const [orders, setOrders] = useState([]);
   const [invoice, setInvoice] = useState(null);
   
-  const [startDate, setStartDate] = useState(() => {
-    const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().split('T')[0];
-  });
-  const [endDate, setEndDate] = useState(() => new Date().toISOString().split('T')[0]);
+  // د نن ورځې نیټه په ساده بڼه
+  const [startDate, setStartDate] = useState(new Date(new Date().setDate(new Date().getDate() - 30)).toISOString().split('T')[0]);
+  const [endDate, setEndDate] = useState(new Date().toISOString().split('T')[0]);
 
   const load = run(async () => setOrders(await api('orders')));
   useEffect(() => { load(); }, []);
 
   const today = t => t && new Date(t).toDateString() === new Date().toDateString();
   const sentToday = orders.filter(o => o.status === 'sent' && today(o.sent));
-  const allSent = orders.filter(o => o.status === 'sent'); // د بیرته راګرځولو لپاره ټول تحویل شوي
+  const allSent = orders.filter(o => o.status === 'sent'); 
   const pending = orders.filter(o => o.status === 'pending');
   const ordersToday = orders.filter(o => today(o.created) && o.status !== 'cancelled').length;
 
@@ -161,8 +159,6 @@ function Dashboard({ products, money, settings }) {
   
   const salesList = Object.values(salesMap);
   const reportProfit = totalRevenue - totalCost;
-  
-  // د ستاک ټولیز ارزښت محاسبه
   const totalStockValue = products.reduce((sum, p) => sum + (p.stock * (Number(p.price) || 0)), 0);
   const maxVal = Math.max(totalRevenue, totalCost, reportProfit > 0 ? reportProfit : 10);
 
@@ -193,7 +189,6 @@ function Dashboard({ products, money, settings }) {
     </div>
 
     <div className="pro-main-grid">
-      {/* Sales & Profit */}
       <div className="pro-section dark-header">
         <div className="section-title">
           <h3>📈 Sales & Profit Report</h3>
@@ -239,7 +234,6 @@ function Dashboard({ products, money, settings }) {
         </div>
       </div>
 
-      {/* Pending Orders */}
       <div className="pro-section dark-header pending-section">
         <div className="section-title"><h3>⏳ Pending Orders</h3></div>
         <div className="pending-content">
@@ -267,7 +261,6 @@ function Dashboard({ products, money, settings }) {
     </div>
 
     <div className="pro-main-grid">
-      {/* Current Stock */}
       <div className="pro-section dark-header">
         <div className="section-title"><h3>📦 Current Stock Inventory</h3></div>
         <div className="table-responsive">
@@ -286,7 +279,6 @@ function Dashboard({ products, money, settings }) {
         </div>
       </div>
 
-      {/* Delivered Orders (Return Option) */}
       <div className="pro-section dark-header">
         <div className="section-title"><h3>🚚 Delivered Orders (Return)</h3></div>
         <div className="table-responsive" style={{maxHeight: '350px', overflowY: 'auto'}}>
@@ -333,6 +325,14 @@ function Dashboard({ products, money, settings }) {
     {invoice && <OrderInvoice order={invoice} settings={settings} money={money} close={() => setInvoice(null)} />}
   </div>;
 }
+
+
+
+
+
+
+
+
 const blank = { name: '', category: '', description: '', price: '', buyPrice: '', oldPrice: '', unit: '', stock: '', images: [] };
 
 function ShopSettings({ data, reload }) {
