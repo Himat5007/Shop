@@ -69,6 +69,102 @@ function Login({ done }) {
   })}><h2>Log in</h2><input name="username" placeholder="Username" required /><input name="password" type="password" placeholder="Password" required /><button className="cta">Log in</button></form>;
 }
 
+function OrderInvoice({ order, settings, money, close }) {
+  const subtotal = order.items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  
+  return (
+    <div className="invoice-overlay">
+      <div className="invoice-document">
+        <button className="invoice-close" onClick={close}>✕</button>
+        
+        {/* Header */}
+        <div className="invoice-header">
+          <h1>Order Form</h1>
+          {settings.logo ? (
+            <img className="invoice-logo" src={settings.logo} alt="Logo" />
+          ) : (
+            <div className="invoice-logo-placeholder">Logo</div>
+          )}
+        </div>
+        <div className="invoice-line"></div>
+
+        {/* Top Details */}
+        <div className="invoice-top-details">
+          <div className="invoice-customer">
+            <h3>Customer Details:</h3>
+            <p><b>{order.shopkeeper}</b></p>
+            <p>{order.address}</p>
+            <p>{order.phone || 'No phone provided'}</p>
+            <p className="invoice-notes"><b>Order Notes:</b><br/>{order.notes || 'None'}</p>
+          </div>
+          
+          <div className="invoice-meta-box">
+            <div><span>Date:</span> <span>{new Date(order.created).toLocaleDateString()}</span></div>
+            <div><span>Order Number:</span> <span>#{order.id}</span></div>
+            <div><span>Status:</span> <span style={{textTransform: 'capitalize', fontWeight: 'bold'}}>{order.status}</span></div>
+            <div><span>Delivery Date:</span> <span>{order.sent ? new Date(order.sent).toLocaleDateString() : 'Pending'}</span></div>
+          </div>
+        </div>
+
+        {/* Delivery & Payment (Static placeholders matching your image) */}
+        <div className="invoice-methods">
+          <div>
+            <h4>Delivery Method:</h4>
+            <label><input type="checkbox" defaultChecked /> Delivery to Address</label>
+            <label><input type="checkbox" /> Customer Pickup</label>
+          </div>
+          <div>
+            <h4>Payment Details:</h4>
+            <label><input type="checkbox" defaultChecked /> Cash</label>
+            <label><input type="checkbox" /> Card / Bank Transfer</label>
+          </div>
+        </div>
+
+        {/* Items Table */}
+        <table className="invoice-table">
+          <thead>
+            <tr>
+              <th>Item #</th>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Unit</th>
+              <th>Unit Price</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item, index) => (
+              <tr key={index}>
+                <td>Item {index + 1}</td>
+                <td>{item.name}</td>
+                <td>{item.qty}</td>
+                <td>{item.unit || 'pcs'}</td>
+                <td>{money(item.price)}</td>
+                <td>{money(item.qty * item.price)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {/* Totals */}
+        <div className="invoice-totals">
+          <div className="total-row"><span>Subtotal:</span> <span>{money(subtotal)}</span></div>
+          <div className="total-row"><span>Tax:</span> <span>{money(0)}</span></div>
+          <div className="total-row"><span>Shipping:</span> <span>{money(0)}</span></div>
+          <div className="total-row grand-total"><span>TOTAL:</span> <span>{money(subtotal)}</span></div>
+        </div>
+
+        {/* Footer */}
+        <div className="invoice-footer">
+          Thank you for your business! We'd love to know how you heard about us.
+        </div>
+      </div>
+    </div>
+  );
+}
+
+
+
 function Dashboard({ products, money }) {
   const [orders, setOrders] = useState([]);
   const load = run(async () => setOrders(await api('orders')));
