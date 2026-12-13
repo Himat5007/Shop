@@ -105,7 +105,20 @@ app.post('/api/products', auth, async (req, res) => {
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
-
+app.post('/api/orders', auth, async (req, res) => {
+  try {
+    const { shopkeeper, phone, address, items } = req.body;
+    const all = await products();
+    if (!shopkeeper || !address || !items?.length) bad('Shopkeeper, address and items are required');
+    const lines = items.map(i => {
+      const p = all.find(x => x.id === i.id);
+      if (!p || !Number.isInteger(i.qty) || i.qty < 1) bad('Invalid item');
+      return { id: p.id, name: p.name, price: p.price, qty: i.qty, unit: p.unit || '' };
+    });
+    await q("INSERT INTO orders(data,status,created) VALUES(?,'pending',?)", [JSON.stringify({ shopkeeper, phone, address, items: lines }), Date.now()]);
+    res.json({});
+  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
+});
 app.get('/api/orders', auth, async (req, res) => {
   try {
     const rows = (await q('SELECT * FROM orders ORDER BY id DESC')).rows;
