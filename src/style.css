@@ -107,7 +107,29 @@ small{font-weight:400;color:#667;font-size:12px}
   .invoice-document { box-shadow: none; padding: 0; max-width: 100%; }
   .invoice-close { display: none; }
 }
+/* Date Filter & Report Summary */
+.date-filter { display: flex; gap: 15px; margin-bottom: 20px; background: #f8f9fa; padding: 15px; border-radius: 8px; flex-wrap: wrap; }
+.date-filter label { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: #555; }
+.date-filter input { width: auto; margin: 0; padding: 6px 10px; border: 1px solid #ccc; border-radius: 6px; }
 
+.report-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px; }
+.rep-box { background: #fff; border: 1px solid #eef1f1; padding: 15px; border-radius: 8px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.02); }
+.rep-box span { display: block; font-size: 13px; color: #667; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.rep-box b { font-size: 22px; color: #111; }
+.profit-box { border-bottom: 3px solid #14998e; }
+
+/* Sales Table */
+.sales-table { width: 100%; border-collapse: collapse; font-size: 14px; text-align: left; }
+.sales-table th { padding: 12px 10px; border-bottom: 2px solid #14998e; color: #555; font-weight: 600; }
+.sales-table td { padding: 12px 10px; border-bottom: 1px solid #eef1f1; vertical-align: middle; }
+.sales-table th:last-child, .sales-table td:last-child { text-align: right; }
+
+/* د موبایل لپاره (ترڅو جدول خراب نه شي) */
+@media (max-width: 600px) {
+  .date-filter { flex-direction: column; }
+  .sales-table th, .sales-table td { padding: 8px 5px; font-size: 13px; }
+  .stock-table th, .stock-table td { padding: 8px 5px; font-size: 13px; }
+}
 .box button.on{background:#14998e;color:#fff;border-color:#14998e}
 .cats{margin:0 0 10px;gap:6px}
 .cats button{font-size:14px;padding:6px 12px;border-radius:20px}
