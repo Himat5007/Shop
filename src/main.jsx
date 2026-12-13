@@ -161,7 +161,6 @@ function Dashboard({ products, money, settings }) {
   const [orders, setOrders] = useState([]);
   const [invoice, setInvoice] = useState(null);
   
-  // د نیټې فلټر لپاره (په ډیفالټ ډول د تیرې میاشتې څخه تر نن پورې)
   const [startDate, setStartDate] = useState(() => {
     const d = new Date(); d.setDate(d.getDate() - 30); return d.toISOString().split('T')[0];
   });
@@ -175,7 +174,6 @@ function Dashboard({ products, money, settings }) {
   const pending = orders.filter(o => o.status === 'pending');
   const ordersToday = orders.filter(o => today(o.created) && o.status !== 'cancelled').length;
 
-  // د نن ورځې تحویل شوي
   const deliveredMap = {};
   sent.forEach(o => o.items.forEach(i => {
     if (!deliveredMap[i.id]) deliveredMap[i.id] = { name: i.name, unit: i.unit || '', qty: 0 };
@@ -183,14 +181,13 @@ function Dashboard({ products, money, settings }) {
   }));
   const delivered = Object.entries(deliveredMap).map(([id, v]) => ({ id: +id, ...v }));
 
-  // --- 📊 د تاریخوار راپور محاسبه ---
   const startTs = new Date(startDate).getTime();
   const endTs = new Date(endDate).setHours(23, 59, 59, 999);
   const validSales = orders.filter(o => o.status === 'sent' && o.sent >= startTs && o.sent <= endTs);
 
   let totalRevenue = 0;
   let totalCost = 0;
-  const salesMap = {}; // د هر جنس د خرڅلاو راټولول
+  const salesMap = {}; 
 
   validSales.forEach(o => {
     o.items.forEach(i => {
@@ -208,13 +205,10 @@ function Dashboard({ products, money, settings }) {
   
   const salesList = Object.values(salesMap);
   const reportProfit = totalRevenue - totalCost;
-
-  // --- 📦 د ستاک محاسبه ---
   const totalStockValue = products.reduce((sum, p) => sum + (p.stock * (Number(p.price) || 0)), 0);
 
   return <div className="dashboard">
     
-    {/* 📊 پورتنۍ احصایې */}
     <div className="dash-stats">
       <div className="dash-card">
         <span className="dash-label">Orders Today</span>
@@ -234,46 +228,51 @@ function Dashboard({ products, money, settings }) {
       </div>
     </div>
 
-    {/* ⏳ پاتې فرمایشونه */}
     <div className="dash-section">
       <h3>⏳ Pending Orders</h3>
       {!pending.length ? (
         <p className="mute center-text">No pending orders. You are all caught up! 🎉</p>
       ) : (
-        <div className="order-list">
-          {pending.map(o => (
-            <div className="order-card" key={o.id}>
-              <div className="order-header">
-                <div>
-                  <b>#{o.id} — {o.shopkeeper}</b>
-                  <span className="mute block">{o.address} {o.phone && `· ${o.phone}`}</span>
-                </div>
-                <span className="tag pending">Pending</span>
-              </div>
-              <div className="order-items">
-                {o.items.map(i => (
-                  <div key={i.id} className="order-item">
-                    <span>{withUnit(i.qty, i.unit)} × {i.name}</span>
-                    <span>{money(i.qty * i.price)}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="order-actions">
-                <button className="btn-view" onClick={() => setInvoice(o)}>📄 View Form</button>
-                <button className="btn-sent" onClick={run(async () => { 
-                  await api(`orders/${o.id}/sent`, 'POST'); load(); window.dispatchEvent(new Event('reload')); 
-                })}>✓ Sent</button>
-                <button className="btn-cancel" onClick={run(async () => { 
-                  await api(`orders/${o.id}/cancelled`, 'POST'); load(); window.dispatchEvent(new Event('reload')); 
-                })}>✕ Cancel</button>
-              </div>
-            </div>
-          ))}
+        <div className="table-responsive">
+          <table className="dash-table">
+            <thead>
+              <tr>
+                <th>Order / Customer</th>
+                <th>Items</th>
+                <th>Total</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pending.map(o => (
+                <tr key={o.id}>
+                  <td>
+                    <b>#{o.id} - {o.shopkeeper}</b><br/>
+                    <small className="mute">{o.phone}</small>
+                  </td>
+                  <td>
+                    {o.items.map(i => <div key={i.id}>{withUnit(i.qty, i.unit)} × {i.name}</div>)}
+                  </td>
+                  <td><b>{money(o.items.reduce((n, i) => n + i.qty * i.price, 0))}</b></td>
+                  <td>
+                    <div className="table-actions">
+                      <button className="btn-view" onClick={() => setInvoice(o)}>📄</button>
+                      <button className="btn-sent" onClick={run(async () => { 
+                        await api(`orders/${o.id}/sent`, 'POST'); load(); window.dispatchEvent(new Event('reload')); 
+                      })}>✓ Sent</button>
+                      <button className="btn-cancel" onClick={run(async () => { 
+                        await api(`orders/${o.id}/cancelled`, 'POST'); load(); window.dispatchEvent(new Event('reload')); 
+                      })}>✕</button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>
 
-    {/* 💰 د تاریخوار ګټې او خرڅلاو راپور */}
     <div className="dash-section">
       <h3>💰 Sales & Profit Report</h3>
       
@@ -300,7 +299,7 @@ function Dashboard({ products, money, settings }) {
       </div>
 
       <div className="table-responsive">
-        <table className="sales-table">
+        <table className="dash-table">
           <thead>
             <tr>
               <th>Product</th>
@@ -316,9 +315,7 @@ function Dashboard({ products, money, settings }) {
               return (
                 <tr key={idx}>
                   <td><b>{item.name}</b></td>
-                  <td style={{color: '#b91c1c', fontWeight: 'bold'}}>
-                    -{withUnit(item.qty, item.unit)}
-                  </td>
+                  <td style={{color: '#b91c1c', fontWeight: 'bold'}}>-{withUnit(item.qty, item.unit)}</td>
                   <td>{money(item.revenue)}</td>
                   <td style={{ color: itemProfit >= 0 ? '#047857' : '#b91c1c', fontWeight: 'bold' }}>
                     {itemProfit >= 0 ? '+' : ''}{money(itemProfit)}
@@ -331,15 +328,14 @@ function Dashboard({ products, money, settings }) {
       </div>
     </div>
 
-    {/* 📦 د ستاک تفصیل (پرته له ګټې) */}
     <div className="dash-section">
       <h3>📦 Current Stock Inventory</h3>
       <div className="table-responsive">
-        <table className="stock-table">
+        <table className="dash-table">
           <thead>
             <tr>
-              <th>Product</th>
-              <th>Qty</th>
+              <th>Product Details</th>
+              <th>Qty Left</th>
               <th>Unit Price</th>
               <th>Total Value</th>
             </tr>
@@ -358,7 +354,7 @@ function Dashboard({ products, money, settings }) {
             ))}
           </tbody>
           <tfoot>
-            <tr style={{background: '#f8f9fa', fontWeight: 'bold'}}>
+            <tr className="table-total">
               <td colSpan="3" style={{textAlign: 'right'}}>Total Stock Value:</td>
               <td style={{color: '#14998e'}}>{money(totalStockValue)}</td>
             </tr>
@@ -367,26 +363,36 @@ function Dashboard({ products, money, settings }) {
       </div>
     </div>
 
-    {/* ✅ نن ورځ تحویل شوي */}
     <div className="dash-section">
       <h3>✅ Delivered Today</h3>
-      {!delivered.length ? (
-        <p className="mute center-text">Nothing delivered yet today.</p>
-      ) : (
-        <div className="simple-list">
-          {delivered.map(d => (
-            <div className="simple-item" key={d.id}>
-              <span>{d.name}</span>
-              <b>{withUnit(d.qty, d.unit)}</b>
-            </div>
-          ))}
-        </div>
-      )}
+      <div className="table-responsive">
+        <table className="dash-table">
+          <thead>
+            <tr>
+              <th>Product</th>
+              <th>Quantity Delivered</th>
+            </tr>
+          </thead>
+          <tbody>
+            {delivered.length === 0 ? (
+              <tr><td colSpan="2" className="center-text mute">Nothing delivered yet today.</td></tr>
+            ) : (
+              delivered.map(d => (
+                <tr key={d.id}>
+                  <td>{d.name}</td>
+                  <td><b>{withUnit(d.qty, d.unit)}</b></td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
 
     {invoice && <OrderInvoice order={invoice} settings={settings} money={money} close={() => setInvoice(null)} />}
   </div>;
 }
+
 
 const blank = { name: '', category: '', description: '', price: '', buyPrice: '', oldPrice: '', unit: '', stock: '', images: [] };
 
