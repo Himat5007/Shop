@@ -17,6 +17,7 @@ const setList = async (k, v) => await set(k, JSON.stringify(v));
 const hash = (p, salt = randomBytes(16).toString('hex')) => salt + ':' + scryptSync(p, salt, 32).toString('hex');
 const check = async p => {
   const stored = await get('password');
+  if (!stored) return false;
   const salt = stored.split(':')[0];
   return timingSafeEqual(Buffer.from(hash(p, salt)), Buffer.from(stored));
 };
@@ -29,27 +30,38 @@ const auth = (q, r, next) => sessions.has(q.headers.authorization) ? next() : r.
 const app = express();
 app.use(express.json({ limit: '25mb' }));
 
+// د ډیټابیس میزونه جوړول او لومړني تنظیمات
 (async () => {
-  await q(`CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)`);
-  await q(`CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, data TEXT, stock INTEGER)`);
-  await q(`CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, data TEXT, status TEXT, created INTEGER, sent INTEGER)`);
-  
-  if (!(await get('password'))) {
-    await set('username', 'admin');
-    await set('password', hash(process.env.ADMIN_PASSWORD || 'admin123'));
-    await set('name', 'My Shop'); await set('logo', ''); await set('currency', '€');
+  try {
+    await q(`CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)`);
+    await q(`CREATE TABLE IF NOT EXISTS products(id INTEGER PRIMARY KEY, data TEXT, stock INTEGER)`);
+    await q(`CREATE TABLE IF NOT EXISTS orders(id INTEGER PRIMARY KEY, data TEXT, status TEXT, created INTEGER, sent INTEGER)`);
+    
+    if (!(await get('password'))) {
+      await set('username', 'admin');
+      await set('password', hash(process.env.ADMIN_PASSWORD || 'admin123'));
+      await set('name', 'My Shop'); await set('logo', ''); await set('currency', '€');
+    }
+    if (!(await get('units'))) await setList('units', ['pcs', 'kg', 'g', 'L', 'pack', 'box']);
+    if (!(await get('categories'))) await setList('categories', []);
+    console.log('✅ Database connected and ready');
+  } catch (err) {
+    console.error('❌ Database connection error:', err.message);
   }
-  if (!(await get('units'))) await setList('units', ['pcs', 'kg', 'g', 'L', 'pack', 'box']);
-  if (!(await get('categories'))) await setList('categories', []);
-  console.log('✅ Database connected and ready');
 })();
 
-app.get('/api/data', async (q, r) => r.json({
-  settings: { name: await get('name'), logo: await get('logo'), currency: await get('currency') },
-  products: await products(),
-  units: await getList('units'),
-  categories: await getList('categories')
-}));
+// ================= ټولې API لارې =================
+
+app.get('/api/data', async (q, r) => {
+  try {
+    r.json({
+      settings: { name: await get('name'), logo: await get('logo'), currency: await get('currency') },
+      products: await products(),
+      units: await getList('units'),
+      categories: await getList('categories')
+    });
+  } catch (e) { r.status(500).json({ error: e.message }); }
+});
 
 app.post('/api/login', async (req, res) => {
   try {
@@ -76,11 +88,22 @@ app.put('/api/settings', auth, async (req, res) => {
 
 app.post('/api/products', auth, async (req, res) => {
   try {
-    const { id, stock, name, category, description, price, oldPrice, images, unit } = req.body;
-    if (!name || !category || !(price > 0) || !Number.isInteger(stock) || stock < 0 || !images?.length) bad('Name, category, price, stock and an image are required');
-    const data = JSON.stringify({ name, category, description, price, oldPrice, unit: unit || '', images });
+    // buyPrice (د اخیستلو قیمت) هم دلته شامل دی
+    const { id, stock, name, category, description, price, oldPrice, buyPrice, images, unit } = req.body;
+    
+    if (!name || !category || !(price > 0) || !Number.isInteger(stock) || stock < 0 || !images?.length) {
+      bad('Name, category, price, stock and an image are required');
+    }
+    
+    const data = JSON.stringify({ 
+      name, category, description, price, oldPrice, 
+      buyPrice: Number(buyPrice) || 0, // دا کرښه خورا مهمه ده
+      unit: unit || '', images 
+    });
+    
     if (id) await q('UPDATE products SET data=?, stock=? WHERE id=?', [data, stock, id]);
     else await q('INSERT INTO products(data,stock) VALUES(?,?)', [data, stock]);
+    
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
@@ -90,35 +113,23 @@ app.delete('/api/products/:id', auth, async (req, res) => {
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-app.post('/api/products', auth, async (req, res) => {
-  try {
-    // ۱. دلته باید buyPrice هم اضافه شي:
-    const { id, stock, name, category, description, price, oldPrice, buyPrice, images, unit } = req.body;
-    
-    if (!name || !category || !(price > 0) || !Number.isInteger(stock) || stock < 0 || !images?.length) bad('Name, category, price, stock and an image are required');
-    
-    // ۲. دلته هم buyPrice ته اړتیا ده ترڅو ډیټابیس ته ولیږي:
-    const data = JSON.stringify({ name, category, description, price, oldPrice, buyPrice: buyPrice || 0, unit: unit || '', images });
-    
-    if (id) await q('UPDATE products SET data=?, stock=? WHERE id=?', [data, stock, id]);
-    else await q('INSERT INTO products(data,stock) VALUES(?,?)', [data, stock]);
-    res.json({});
-  } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
-});
 app.post('/api/orders', auth, async (req, res) => {
   try {
     const { shopkeeper, phone, address, items } = req.body;
     const all = await products();
     if (!shopkeeper || !address || !items?.length) bad('Shopkeeper, address and items are required');
+    
     const lines = items.map(i => {
       const p = all.find(x => x.id === i.id);
       if (!p || !Number.isInteger(i.qty) || i.qty < 1) bad('Invalid item');
       return { id: p.id, name: p.name, price: p.price, qty: i.qty, unit: p.unit || '' };
     });
+    
     await q("INSERT INTO orders(data,status,created) VALUES(?,'pending',?)", [JSON.stringify({ shopkeeper, phone, address, items: lines }), Date.now()]);
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
+
 app.get('/api/orders', auth, async (req, res) => {
   try {
     const rows = (await q('SELECT * FROM orders ORDER BY id DESC')).rows;
@@ -131,43 +142,38 @@ app.post('/api/orders/:id/:status', auth, async (req, res) => {
     const { id, status } = req.params;
     const oRes = await q("SELECT * FROM orders WHERE id=?", [id]);
     const o = oRes.rows[0];
+    
     if (!o) bad('Order not found');
     if (!['sent', 'cancelled'].includes(status)) bad('Invalid status');
     if (o.status === status) bad('Already ' + status);
 
     const items = JSON.parse(o.data).items;
-    const statements = [];
 
     if (status === 'sent' && o.status === 'pending') {
-      // Deduct stock
+      // کله چې فرمایش تحویل شي، له ستاک څخه کمیږي
       for (const i of items) {
-        statements.push({ sql: 'UPDATE products SET stock=stock-? WHERE id=? AND stock>=?', args: [i.qty, i.id, i.qty] });
+        const update = await q('UPDATE products SET stock=stock-? WHERE id=? AND stock>=?', [i.qty, i.id, i.qty]);
+        if (update.rowsAffected === 0) bad('Not enough stock for ' + i.name);
       }
     } else if (status === 'cancelled' && o.status === 'sent') {
-      // Return stock (Add back)
+      // کله چې تحویل شوی فرمایش کنسل شي، جنس بیرته ستاک ته راځي
       for (const i of items) {
-        statements.push({ sql: 'UPDATE products SET stock=stock+? WHERE id=?', args: [i.qty, i.id] });
-      }
-    } else if (status === 'cancelled' && o.status === 'pending') {
-      // Pending cancelled - do nothing to stock
-    } else {
-      bad('Cannot change from ' + o.status + ' to ' + status);
-    }
-
-    statements.push({ sql: 'UPDATE orders SET status=?, sent=? WHERE id=?', args: [status, status === 'sent' ? Date.now() : o.sent, id] });
-
-    const results = await db.batch(statements, "write");
-    
-    // Check if stock deduction failed
-    if (status === 'sent') {
-      for (let i = 0; i < results.length - 1; i++) {
-        if (results[i].rowsAffected === 0) bad('Not enough stock');
+        await q('UPDATE products SET stock=stock+? WHERE id=?', [i.qty, i.id]);
       }
     }
+
+    await q('UPDATE orders SET status=?, sent=? WHERE id=?', [status, status === 'sent' ? Date.now() : o.sent, id]);
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
+
+// که چېرې د /api لاندې کومه غلطه لاره وکارول شي، د HTML پرځای JSON بیرته راګرځوي
 app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found: ' + req.originalUrl }));
+
+// ================= سټاټیک فایلونه (فرنټ اینډ) =================
 app.use(express.static('dist'));
+
+// د عمومي غلطیو اداره کوونکی
 app.use((e, q, r, next) => r.status(e.status || 500).json({ error: e.message }));
+
 app.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
