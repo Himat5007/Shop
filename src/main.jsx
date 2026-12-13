@@ -84,47 +84,128 @@ function Login({ done }) {
 
 function OrderInvoice({ order, settings, money, close }) {
   const subtotal = order.items.reduce((sum, i) => sum + i.qty * i.price, 0);
+  
   return (
     <div className="invoice-overlay">
       <div className="invoice-document">
         <button className="invoice-close" onClick={close}>✕</button>
+        
+        {/* پورتنۍ آبي کرښه */}
+        <div className="invoice-top-line"></div>
+
+        {/* سر برخه */}
         <div className="invoice-header">
           <h1>Order Form</h1>
-          {settings.logo ? <img className="invoice-logo" src={settings.logo} alt="Logo" /> : <div className="invoice-logo-placeholder">Logo</div>}
+          {settings.logo ? (
+            <img className="invoice-logo" src={settings.logo} alt="Logo" />
+          ) : (
+            <div className="invoice-logo-placeholder">Logo</div>
+          )}
         </div>
-        <div className="invoice-line"></div>
-        <div className="invoice-top-details">
-          <div className="invoice-customer">
+        <div className="invoice-divider"></div>
+
+        {/* د معلوماتو برخه (دوه ستونزه) */}
+        <div className="invoice-grid">
+          {/* کیڼ اړخ */}
+          <div className="invoice-col">
             <h3>Customer Details:</h3>
-            <p><b>{order.shopkeeper}</b></p>
-            <p>{order.address}</p>
-            <p>{order.phone || 'No phone provided'}</p>
-            <p className="invoice-notes"><b>Order Notes:</b><br/>{order.notes || 'None'}</p>
+            <p>{order.shopkeeper || 'Customer Name'}</p>
+            <p className="mute">{order.address || 'Address Line 1'}</p>
+            <p className="mute">City, Postcode</p>
+            <p className="mute">email: supplier@email.co.uk</p>
+            <p className="mute">phone: {order.phone || '1234 567 89'}</p>
+
+            <h3 style={{marginTop: '25px'}}>Delivery Information:</h3>
+            <p>Ship to</p>
+            <label><input type="checkbox" defaultChecked /> Customer address OR</label>
+            <label><input type="checkbox" /> Delivery address</label>
+            <p className="italic" style={{marginTop: '10px'}}>Attn: {order.shopkeeper}</p>
+            <p className="mute">{order.address}</p>
+            <p className="mute">City, Postcode</p>
+
+            <h3 style={{marginTop: '25px'}}>Order Notes</h3>
+            <p className="mute">Add any additional instructions or requests here</p>
           </div>
-          <div className="invoice-meta-box">
-            <div><span>Date:</span> <span>{new Date(order.created).toLocaleDateString()}</span></div>
-            <div><span>Order Number:</span> <span>#{order.id}</span></div>
-            <div><span>Status:</span> <span style={{textTransform: 'capitalize', fontWeight: 'bold'}}>{order.status}</span></div>
+
+          {/* ښي اړخ */}
+          <div className="invoice-col">
+            {/* د معلوماتو جدول */}
+            <table className="invoice-meta-table">
+              <tbody>
+                <tr><td>Date:</td><td>{new Date(order.created).toLocaleDateString()}</td></tr>
+                <tr><td>Order Number:</td><td>#{order.id}</td></tr>
+                <tr><td>Est. Delivery Date:</td><td>{order.sent ? new Date(order.sent).toLocaleDateString() : 'DD/MM/YYYY'}</td></tr>
+              </tbody>
+            </table>
+
+            <h3 style={{marginTop: '25px'}}>Delivery Method:</h3>
+            <label><input type="checkbox" /> Express (48 hours) (£5.95 fee)</label>
+            <label><input type="checkbox" /> Tracked (2-3 working days) (£3.50 fee)</label>
+            <label><input type="checkbox" defaultChecked /> Standard (4-5 working days) (free)</label>
+            <label><input type="checkbox" /> Other: ....................................</label>
+
+            <h3 style={{marginTop: '25px'}}>Payment Details:</h3>
+            <label><input type="checkbox" /> Cash</label>
+            <label><input type="checkbox" /> Card</label>
+            <label><input type="checkbox" /> Paypal</label>
+            <label><input type="checkbox" /> Other: ....................................</label>
           </div>
         </div>
-        <table className="invoice-table">
-          <thead><tr><th>Item #</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price</th><th>Total</th></tr></thead>
+
+        {/* د جنس جدول */}
+        <table className="invoice-items-table">
+          <thead>
+            <tr>
+              <th>Item #</th>
+              <th>Description</th>
+              <th>Qty</th>
+              <th>Unit</th>
+              <th>Unit Price</th>
+              <th style={{textAlign: 'right'}}>Total</th>
+            </tr>
+          </thead>
           <tbody>
             {order.items.map((item, index) => (
               <tr key={index}>
-                <td>Item {index + 1}</td><td>{item.name}</td><td>{item.qty}</td><td>{item.unit || 'pcs'}</td><td>{money(item.price)}</td><td>{money(item.qty * item.price)}</td>
+                <td>Item {index + 1}</td>
+                <td>{item.name}</td>
+                <td>{item.qty}</td>
+                <td>{item.unit || 'pcs'}</td>
+                <td>{money(item.price)}</td>
+                <td style={{textAlign: 'right'}}>{money(item.qty * item.price)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        <div className="invoice-totals">
-          <div className="total-row"><span>Subtotal:</span> <span>{money(subtotal)}</span></div>
-          <div className="total-row grand-total"><span>TOTAL:</span> <span>{money(subtotal)}</span></div>
+
+        {/* د ټول مقدار برخه */}
+        <div className="invoice-totals-wrapper">
+          <div className="invoice-totals">
+            <div><span>Subtotal:</span> <span>{money(subtotal)}</span></div>
+            <div><span>Tax:</span> <span>{money(0)}</span></div>
+            <div><span>Shipping:</span> <span>{money(0)}</span></div>
+            <div><span>Discount/other:</span> <span>{money(0)}</span></div>
+            <div className="grand-total"><span>TOTAL:</span> <span>{money(subtotal)}</span></div>
+          </div>
         </div>
+
+        {/* د فورمې پای */}
+        <div className="invoice-footer">
+          <p>Thank you for your custom! We'd love to know how you heard about us.</p>
+          <p className="mute">(optional) Let us know here: ......................................................</p>
+        </div>
+
+        {/* پای ته آبي کرښه */}
+        <div className="invoice-bottom-line"></div>
       </div>
     </div>
   );
 }
+
+
+
+
+
 function Dashboard({ products, money, settings }) {
   const [orders, setOrders] = useState([]);
   const [invoice, setInvoice] = useState(null);
