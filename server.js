@@ -115,20 +115,40 @@ app.get('/api/orders', auth, async (req, res) => {
 app.post('/api/orders/:id/:status', auth, async (req, res) => {
   try {
     const { id, status } = req.params;
-    const o = (await q("SELECT * FROM orders WHERE id=? AND status='pending'", [id])).rows[0];
-    if (!o || !['sent', 'cancelled'].includes(status)) bad('Order cannot be changed');
-    
+    const oRes = await q("SELECT * FROM orders WHERE id=?", [id]);
+    const o = oRes.rows[0];
+    if (!o) bad('Order not found');
+    if (!['sent', 'cancelled'].includes(status)) bad('Invalid status');
+    if (o.status === status) bad('Already ' + status);
+
+    const items = JSON.parse(o.data).items;
     const statements = [];
-    if (status === 'sent') {
-      for (const i of JSON.parse(o.data).items) {
+
+    if (status === 'sent' && o.status === 'pending') {
+      // Deduct stock
+      for (const i of items) {
         statements.push({ sql: 'UPDATE products SET stock=stock-? WHERE id=? AND stock>=?', args: [i.qty, i.id, i.qty] });
       }
+    } else if (status === 'cancelled' && o.status === 'sent') {
+      // Return stock (Add back)
+      for (const i of items) {
+        statements.push({ sql: 'UPDATE products SET stock=stock+? WHERE id=?', args: [i.qty, i.id] });
+      }
+    } else if (status === 'cancelled' && o.status === 'pending') {
+      // Pending cancelled - do nothing to stock
+    } else {
+      bad('Cannot change from ' + o.status + ' to ' + status);
     }
-    statements.push({ sql: 'UPDATE orders SET status=?, sent=? WHERE id=?', args: [status, Date.now(), id] });
-    
+
+    statements.push({ sql: 'UPDATE orders SET status=?, sent=? WHERE id=?', args: [status, status === 'sent' ? Date.now() : o.sent, id] });
+
     const results = await db.batch(statements, "write");
-    for (let i = 0; i < results.length - 1; i++) {
-      if (results[i].rowsAffected === 0) bad('Not enough stock');
+    
+    // Check if stock deduction failed
+    if (status === 'sent') {
+      for (let i = 0; i < results.length - 1; i++) {
+        if (results[i].rowsAffected === 0) bad('Not enough stock');
+      }
     }
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
