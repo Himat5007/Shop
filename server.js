@@ -154,7 +154,7 @@ app.post('/api/orders/:id/:status', auth, async (req, res) => {
     res.json({});
   } catch (e) { res.status(e.status || 500).json({ error: e.message }); }
 });
-
+app.use('/api', (req, res) => res.status(404).json({ error: 'API route not found: ' + req.originalUrl }));
 app.use(express.static('dist'));
 app.use((e, q, r, next) => r.status(e.status || 500).json({ error: e.message }));
 app.listen(process.env.PORT || 3000, () => console.log('http://localhost:' + (process.env.PORT || 3000)));
