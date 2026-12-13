@@ -79,7 +79,7 @@ function Dashboard({ products, money }) {
   const sent = orders.filter(o => o.status === 'sent' && today(o.sent));
   const pending = orders.filter(o => o.status === 'pending');
 
-  // Delivered today, grouped per product
+  // نن ورځ تحویل شوي جنسونه (هر جنس ځانته)
   const deliveredMap = {};
   sent.forEach(o => o.items.forEach(i => {
     if (!deliveredMap[i.id]) deliveredMap[i.id] = { name: i.name, unit: i.unit || '', qty: 0 };
@@ -90,60 +90,89 @@ function Dashboard({ products, money }) {
   const ordersToday = orders.filter(o => today(o.created) && o.status !== 'cancelled').length;
   const totalStock = products.reduce((n, p) => n + p.stock, 0);
 
-  return <>
-    <div className="stats">
-      <div className="box">Orders today<b>{ordersToday}</b></div>
-      <div className="box">Pending orders<b>{pending.length}</b></div>
-      <div className="box">Units delivered today<b>{units(sent)}</b></div>
-      <div className="box">Units in stock<b>{totalStock}</b></div>
+  return <div className="dashboard">
+    
+    {/* 📊 د پورتنۍ برخې احصایې */}
+    <div className="dash-stats">
+      <div className="dash-card">
+        <span className="dash-label">Orders Today</span>
+        <span className="dash-value">{ordersToday}</span>
+      </div>
+      <div className="dash-card alert">
+        <span className="dash-label">Pending Orders</span>
+        <span className="dash-value">{pending.length}</span>
+      </div>
+      <div className="dash-card success">
+        <span className="dash-label">Units Delivered</span>
+        <span className="dash-value">{units(sent)}</span>
+      </div>
+      <div className="dash-card">
+        <span className="dash-label">Total in Stock</span>
+        <span className="dash-value">{totalStock}</span>
+      </div>
     </div>
 
-    {/* ✅ نن ورځ تحویل شوي جنسونه — هر جنس ځانته */}
-    <div className="box"><h3>✅ Units delivered today</h3>
-      {!delivered.length && <p className="mute">Nothing delivered yet today.</p>}
-      {delivered.map(d => <div className="row" key={d.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 6 }}>
-        <span style={{ flex: 1 }}>{d.name}</span>
-        <b>{withUnit(d.qty, d.unit)}</b>
-      </div>)}
-    </div>
-
-    {/* 📦 په ستاک کې پاتې جنسونه — هر جنس ځانته */}
-    <div className="box"><h3>📦 Units in stock</h3>
-      {!products.length && <p className="mute">No products yet.</p>}
-      {products.map(p => <div className="row" key={p.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 6 }}>
-        <img className="thumb" src={p.images[0]} alt="" />
-        <span style={{ flex: 1 }}>{p.name}<br /><small className="mute">{p.category}</small></span>
-        <b className={p.stock === 0 ? 'off' : ''}>{withUnit(p.stock, p.unit)}</b>
-      </div>)}
-    </div>
-
-    {/* ⏳ پاتې فرمایشونه — چاته څه پاتې دي */}
-    <div className="box"><h3>⏳ Pending orders</h3>
-      {!pending.length && <p className="mute">No pending orders.</p>}
-      {pending.map(o => <div key={o.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 8, marginTop: 8 }}>
-        <b>#{o.id} — {o.shopkeeper}</b>
-        <div className="mute">{o.address}{o.phone ? ' · ' + o.phone : ''}</div>
-        {o.items.map(i => <div key={i.id}>{withUnit(i.qty, i.unit)} × {i.name}</div>)}
-        <div className="row" style={{ marginTop: 6 }}>
-          <button onClick={run(async () => { await api(`orders/${o.id}/sent`, 'POST'); load(); window.dispatchEvent(new Event('reload')); })}>Mark sent</button>
-          <button onClick={run(async () => { await api(`orders/${o.id}/cancelled`, 'POST'); load(); window.dispatchEvent(new Event('reload')); })}>Cancel</button>
+    {/* ⏳ د پاتې فرمایشونو برخه */}
+    <div className="dash-section">
+      <h3>⏳ Pending Orders</h3>
+      {!pending.length ? (
+        <p className="mute center-text">No pending orders. You are all caught up! 🎉</p>
+      ) : (
+        <div className="order-list">
+          {pending.map(o => (
+            <div className="order-card" key={o.id}>
+              <div className="order-header">
+                <div>
+                  <b>#{o.id} — {o.shopkeeper}</b>
+                  <span className="mute block">{o.address} {o.phone && `· ${o.phone}`}</span>
+                </div>
+                <span className="tag pending">Pending</span>
+              </div>
+              <div className="order-items">
+                {o.items.map(i => (
+                  <div key={i.id} className="order-item">
+                    <span>{withUnit(i.qty, i.unit)} × {i.name}</span>
+                    <span>{money(i.qty * i.price)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="order-actions">
+                <button className="btn-sent" onClick={run(async () => { 
+                  await api(`orders/${o.id}/sent`, 'POST'); 
+                  load(); 
+                  window.dispatchEvent(new Event('reload')); 
+                })}>✓ Mark as Sent</button>
+                <button className="btn-cancel" onClick={run(async () => { 
+                  await api(`orders/${o.id}/cancelled`, 'POST'); 
+                  load(); 
+                  window.dispatchEvent(new Event('reload')); 
+                })}>✕ Cancel</button>
+              </div>
+            </div>
+          ))}
         </div>
-      </div>)}
+      )}
     </div>
 
-    {/* 🗂️ ټول فرمایشونه — تاریخچه */}
-    <div className="box"><h3>🗂️ All orders</h3>
-      {!orders.length && <p className="mute">No orders yet.</p>}
-      {orders.map(o => <div key={o.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 8, marginTop: 8 }}>
-        <b>#{o.id} {o.shopkeeper}</b> <span className={'tag ' + o.status}>{o.status}</span>
-        <div className="mute">{o.address} · {o.phone} · {new Date(o.created).toLocaleString()}</div>
-        {o.items.map(i => <div key={i.id}>{withUnit(i.qty, i.unit)} × {i.name}</div>)}
-        <b>{money(o.items.reduce((n, i) => n + i.qty * i.price, 0))}</b>
-      </div>)}
+    {/* 📦 د نن ورځې تحویل شوي جنسونه */}
+    <div className="dash-section">
+      <h3>✅ Delivered Today</h3>
+      {!delivered.length ? (
+        <p className="mute center-text">Nothing delivered yet today.</p>
+      ) : (
+        <div className="simple-list">
+          {delivered.map(d => (
+            <div className="simple-item" key={d.id}>
+              <span>{d.name}</span>
+              <b>{withUnit(d.qty, d.unit)}</b>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-  </>;
+
+  </div>;
 }
-
 
 
 const blank = { name: '', category: '', description: '', price: '', oldPrice: '', unit: '', stock: '', images: [] };
