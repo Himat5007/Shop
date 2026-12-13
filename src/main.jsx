@@ -4,9 +4,18 @@ import './style.css';
 
 let token = localStorage.getItem('token') || '';
 
+
 async function api(url, method = 'GET', body) {
   const r = await fetch('/api/' + url, { method, headers: { 'Content-Type': 'application/json', Authorization: token }, body: body && JSON.stringify(body) });
-  const d = await r.json();
+  
+  const text = await r.text();
+  let d = {};
+  try {
+    d = text ? JSON.parse(text) : {};
+  } catch (err) {
+    throw Error(`Server returned HTML instead of JSON (Status: ${r.status}). Check if the API route exists on Render.`);
+  }
+
   if (!r.ok) {
     if (r.status === 401) {
       localStorage.removeItem('token');
@@ -16,10 +25,14 @@ async function api(url, method = 'GET', body) {
       err.status = 401;
       throw err;
     }
-    throw Error(d.error);
+    throw Error(d.error || `Request failed (${r.status})`);
   }
   return d;
 }
+
+
+
+
 
 const shrink = async (file, max = 900) => {
   const b = await createImageBitmap(file), k = Math.min(1, max / Math.max(b.width, b.height));
