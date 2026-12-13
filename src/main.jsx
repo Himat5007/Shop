@@ -71,22 +71,15 @@ function Login({ done }) {
 
 function OrderInvoice({ order, settings, money, close }) {
   const subtotal = order.items.reduce((sum, i) => sum + i.qty * i.price, 0);
-  
   return (
     <div className="invoice-overlay">
       <div className="invoice-document">
         <button className="invoice-close" onClick={close}>✕</button>
-        
         <div className="invoice-header">
           <h1>Order Form</h1>
-          {settings.logo ? (
-            <img className="invoice-logo" src={settings.logo} alt="Logo" />
-          ) : (
-            <div className="invoice-logo-placeholder">Logo</div>
-          )}
+          {settings.logo ? <img className="invoice-logo" src={settings.logo} alt="Logo" /> : <div className="invoice-logo-placeholder">Logo</div>}
         </div>
         <div className="invoice-line"></div>
-
         <div className="invoice-top-details">
           <div className="invoice-customer">
             <h3>Customer Details:</h3>
@@ -95,62 +88,25 @@ function OrderInvoice({ order, settings, money, close }) {
             <p>{order.phone || 'No phone provided'}</p>
             <p className="invoice-notes"><b>Order Notes:</b><br/>{order.notes || 'None'}</p>
           </div>
-          
           <div className="invoice-meta-box">
             <div><span>Date:</span> <span>{new Date(order.created).toLocaleDateString()}</span></div>
             <div><span>Order Number:</span> <span>#{order.id}</span></div>
             <div><span>Status:</span> <span style={{textTransform: 'capitalize', fontWeight: 'bold'}}>{order.status}</span></div>
-            <div><span>Delivery Date:</span> <span>{order.sent ? new Date(order.sent).toLocaleDateString() : 'Pending'}</span></div>
           </div>
         </div>
-
-        <div className="invoice-methods">
-          <div>
-            <h4>Delivery Method:</h4>
-            <label><input type="checkbox" defaultChecked /> Delivery to Address</label>
-            <label><input type="checkbox" /> Customer Pickup</label>
-          </div>
-          <div>
-            <h4>Payment Details:</h4>
-            <label><input type="checkbox" defaultChecked /> Cash</label>
-            <label><input type="checkbox" /> Card / Bank Transfer</label>
-          </div>
-        </div>
-
         <table className="invoice-table">
-          <thead>
-            <tr>
-              <th>Item #</th>
-              <th>Description</th>
-              <th>Qty</th>
-              <th>Unit</th>
-              <th>Unit Price</th>
-              <th>Total</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Item #</th><th>Description</th><th>Qty</th><th>Unit</th><th>Unit Price</th><th>Total</th></tr></thead>
           <tbody>
             {order.items.map((item, index) => (
               <tr key={index}>
-                <td>Item {index + 1}</td>
-                <td>{item.name}</td>
-                <td>{item.qty}</td>
-                <td>{item.unit || 'pcs'}</td>
-                <td>{money(item.price)}</td>
-                <td>{money(item.qty * item.price)}</td>
+                <td>Item {index + 1}</td><td>{item.name}</td><td>{item.qty}</td><td>{item.unit || 'pcs'}</td><td>{money(item.price)}</td><td>{money(item.qty * item.price)}</td>
               </tr>
             ))}
           </tbody>
         </table>
-
         <div className="invoice-totals">
           <div className="total-row"><span>Subtotal:</span> <span>{money(subtotal)}</span></div>
-          <div className="total-row"><span>Tax:</span> <span>{money(0)}</span></div>
-          <div className="total-row"><span>Shipping:</span> <span>{money(0)}</span></div>
           <div className="total-row grand-total"><span>TOTAL:</span> <span>{money(subtotal)}</span></div>
-        </div>
-
-        <div className="invoice-footer">
-          Thank you for your business! We'd love to know how you heard about us.
         </div>
       </div>
     </div>
@@ -205,48 +161,29 @@ function Dashboard({ products, money, settings }) {
   const salesList = Object.values(salesMap);
   const reportProfit = totalRevenue - totalCost;
   const totalStockValue = products.reduce((sum, p) => sum + (p.stock * (Number(p.price) || 0)), 0);
-
-  // د چارټ لپاره د اعظمي ارزښت موندل
   const maxVal = Math.max(totalRevenue, totalCost, reportProfit > 0 ? reportProfit : 10);
 
   return <div className="pro-dashboard">
-    
-    {/* Top 4 Cards */}
     <div className="pro-stats-grid">
       <div className="pro-card stat-green">
         <div className="stat-icon">🛒</div>
-        <div className="stat-info">
-          <span>Orders Today</span>
-          <b>{ordersToday}</b>
-        </div>
+        <div className="stat-info"><span>Orders Today</span><b>{ordersToday}</b></div>
       </div>
       <div className="pro-card stat-orange">
         <div className="stat-icon">⏱️</div>
-        <div className="stat-info">
-          <span>Pending Orders</span>
-          <b>{pending.length}</b>
-        </div>
+        <div className="stat-info"><span>Pending Orders</span><b>{pending.length}</b></div>
       </div>
       <div className="pro-card stat-blue">
         <div className="stat-icon">🚚</div>
-        <div className="stat-info">
-          <span>Units Delivered</span>
-          <b>{delivered.reduce((n, d) => n + d.qty, 0)}</b>
-        </div>
+        <div className="stat-info"><span>Units Delivered</span><b>{delivered.reduce((n, d) => n + d.qty, 0)}</b></div>
       </div>
       <div className="pro-card stat-light">
         <div className="stat-icon">📦</div>
-        <div className="stat-info">
-          <span>Total in Stock</span>
-          <b>{products.reduce((n, p) => n + p.stock, 0)}</b>
-        </div>
+        <div className="stat-info"><span>Total in Stock</span><b>{products.reduce((n, p) => n + p.stock, 0)}</b></div>
       </div>
     </div>
 
-    {/* Main Grid */}
     <div className="pro-main-grid">
-      
-      {/* Left Column (Sales & Profit) */}
       <div className="pro-section dark-header">
         <div className="section-title">
           <h3>📈 Sales & Profit Report</h3>
@@ -255,46 +192,20 @@ function Dashboard({ products, money, settings }) {
             <label>To: <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} /></label>
           </div>
         </div>
-        
         <div className="sales-inner">
           <div className="mini-stats-grid">
-            <div className="mini-stat" style={{borderColor: '#e2e8f0'}}>
-              <div className="mini-icon" style={{color: '#0284c7'}}>💲</div>
-              <div><span>Total Sales</span><b>{money(totalRevenue)}</b></div>
-            </div>
-            <div className="mini-stat" style={{borderColor: '#e2e8f0'}}>
-              <div className="mini-icon" style={{color: '#d97706'}}>🪙</div>
-              <div><span>Total Cost</span><b>{money(totalCost)}</b></div>
-            </div>
-            <div className="mini-stat" style={{borderColor: '#e2e8f0'}}>
-              <div className="mini-icon" style={{color: '#059669'}}>🏆</div>
-              <div><span>Net Profit</span><b style={{color: reportProfit >= 0 ? '#059669' : '#dc2626'}}>{reportProfit >= 0 ? '+' : ''}{money(reportProfit)}</b></div>
-            </div>
+            <div className="mini-stat"><div className="mini-icon" style={{color: '#0284c7'}}>💲</div><div><span>Total Sales</span><b>{money(totalRevenue)}</b></div></div>
+            <div className="mini-stat"><div className="mini-icon" style={{color: '#d97706'}}>🪙</div><div><span>Total Cost</span><b>{money(totalCost)}</b></div></div>
+            <div className="mini-stat"><div className="mini-icon" style={{color: '#059669'}}>🏆</div><div><span>Net Profit</span><b style={{color: reportProfit >= 0 ? '#059669' : '#dc2626'}}>{reportProfit >= 0 ? '+' : ''}{money(reportProfit)}</b></div></div>
           </div>
-
           <div className="chart-summary-wrap">
-            {/* Simple CSS Bar Chart */}
             <div className="css-chart">
               <div className="chart-bars">
-                <div className="bar-wrap">
-                  <div className="bar-val">{money(totalRevenue)}</div>
-                  <div className="bar bar-sales" style={{height: `${Math.max(5, (totalRevenue / maxVal) * 100)}%`}}></div>
-                  <div className="bar-label">Sales</div>
-                </div>
-                <div className="bar-wrap">
-                  <div className="bar-val">{money(totalCost)}</div>
-                  <div className="bar bar-cost" style={{height: `${Math.max(5, (totalCost / maxVal) * 100)}%`}}></div>
-                  <div className="bar-label">Cost</div>
-                </div>
-                <div className="bar-wrap">
-                  <div className="bar-val" style={{color: reportProfit >= 0 ? '#059669' : '#dc2626'}}>{money(reportProfit)}</div>
-                  <div className="bar bar-profit" style={{height: `${Math.max(5, (reportProfit / maxVal) * 100)}%`}}></div>
-                  <div className="bar-label">Profit</div>
-                </div>
+                <div className="bar-wrap"><div className="bar-val">{money(totalRevenue)}</div><div className="bar bar-sales" style={{height: `${Math.max(5, (totalRevenue / maxVal) * 100)}%`}}></div><div className="bar-label">Sales</div></div>
+                <div className="bar-wrap"><div className="bar-val">{money(totalCost)}</div><div className="bar bar-cost" style={{height: `${Math.max(5, (totalCost / maxVal) * 100)}%`}}></div><div className="bar-label">Cost</div></div>
+                <div className="bar-wrap"><div className="bar-val" style={{color: reportProfit >= 0 ? '#059669' : '#dc2626'}}>{money(reportProfit)}</div><div className="bar bar-profit" style={{height: `${Math.max(5, (reportProfit / maxVal) * 100)}%`}}></div><div className="bar-label">Profit</div></div>
               </div>
             </div>
-
-            {/* Product Summary List */}
             <div className="product-summary-box">
               <h4>Product Summary</h4>
               <div className="summary-list">
@@ -307,7 +218,6 @@ function Dashboard({ products, money, settings }) {
                       <div className="summary-info">
                         <b>{s.name}</b>
                         <span>Sold: <span style={{color: '#dc2626', fontWeight: 'bold'}}>-{withUnit(s.qty, s.unit)}</span></span>
-                        <span>Revenue: {money(s.revenue)}</span>
                         <span>Profit: <span style={{color: '#059669', fontWeight: 'bold'}}>+{money(s.revenue - s.cost)}</span></span>
                       </div>
                     </div>
@@ -319,11 +229,8 @@ function Dashboard({ products, money, settings }) {
         </div>
       </div>
 
-      {/* Right Column (Pending Orders) */}
       <div className="pro-section dark-header pending-section">
-        <div className="section-title">
-          <h3>⏳ Pending Orders</h3>
-        </div>
+        <div className="section-title"><h3>⏳ Pending Orders</h3></div>
         <div className="pending-content">
           {!pending.length ? (
             <div className="empty-pending">
@@ -335,15 +242,10 @@ function Dashboard({ products, money, settings }) {
             <div className="pending-list">
               {pending.map(o => (
                 <div className="p-order" key={o.id}>
-                  <div className="p-head">
-                    <b>#{o.id} - {o.shopkeeper}</b>
-                    <span>{money(o.items.reduce((n, i) => n + i.qty * i.price, 0))}</span>
-                  </div>
+                  <div className="p-head"><b>#{o.id} - {o.shopkeeper}</b><span>{money(o.items.reduce((n, i) => n + i.qty * i.price, 0))}</span></div>
                   <div className="p-actions">
                     <button onClick={() => setInvoice(o)}>View Form</button>
-                    <button className="btn-green" onClick={run(async () => { 
-                      await api(`orders/${o.id}/sent`, 'POST'); load(); window.dispatchEvent(new Event('reload')); 
-                    })}>✓ Sent</button>
+                    <button className="btn-green" onClick={run(async () => { await api(`orders/${o.id}/sent`, 'POST'); load(); window.dispatchEvent(new Event('reload')); })}>✓ Sent</button>
                   </div>
                 </div>
               ))}
@@ -353,81 +255,44 @@ function Dashboard({ products, money, settings }) {
       </div>
     </div>
 
-    {/* Bottom Grid */}
     <div className="pro-main-grid">
-      
-      {/* Left Column (Stock) */}
       <div className="pro-section dark-header">
-        <div className="section-title">
-          <h3>📦 Current Stock Inventory</h3>
-        </div>
+        <div className="section-title"><h3>📦 Current Stock Inventory</h3></div>
         <div className="table-responsive">
           <table className="pro-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Unit</th>
-                <th>Qty</th>
-                <th>Unit Price</th>
-                <th>Total Value</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Product</th><th>Unit</th><th>Qty</th><th>Unit Price</th><th>Total Value</th></tr></thead>
             <tbody>
               {products.map(p => (
                 <tr key={p.id}>
-                  <td style={{display:'flex', alignItems:'center', gap:'8px'}}>
-                    {p.images[0] && <img src={p.images[0]} className="table-thumb" alt="" />}
-                    <b>{p.name}</b>
-                  </td>
-                  <td className="mute">{p.unit || 'pcs'}</td>
-                  <td style={{fontWeight: 'bold'}}>{p.stock}</td>
-                  <td className="mute">{money(p.price)}</td>
-                  <td style={{fontWeight: 'bold'}}>{money(p.stock * (Number(p.price) || 0))}</td>
+                  <td style={{display:'flex', alignItems:'center', gap:'8px'}}>{p.images[0] && <img src={p.images[0]} className="table-thumb" alt="" />}<b>{p.name}</b></td>
+                  <td className="mute">{p.unit || 'pcs'}</td><td style={{fontWeight: 'bold'}}>{p.stock}</td><td className="mute">{money(p.price)}</td><td style={{fontWeight: 'bold'}}>{money(p.stock * (Number(p.price) || 0))}</td>
                 </tr>
               ))}
             </tbody>
-            <tfoot>
-              <tr>
-                <td colSpan="3" style={{textAlign:'right', fontWeight:'bold', padding:'15px'}}>Total Stock Value:</td>
-                <td colSpan="2" style={{fontWeight:'bold', fontSize:'18px', color:'#114b32'}}>{money(totalStockValue)}</td>
-              </tr>
-            </tfoot>
+            <tfoot><tr><td colSpan="3" style={{textAlign:'right', fontWeight:'bold', padding:'15px'}}>Total Stock Value:</td><td colSpan="2" style={{fontWeight:'bold', fontSize:'18px', color:'#114b32'}}>{money(totalStockValue)}</td></tr></tfoot>
           </table>
         </div>
       </div>
 
-      {/* Right Column (Delivered Today) */}
       <div className="pro-section dark-header">
-        <div className="section-title">
-          <h3>✅ Delivered Today</h3>
-        </div>
+        <div className="section-title"><h3>✅ Delivered Today</h3></div>
         <div className="delivered-list">
-          {delivered.length === 0 ? (
-            <p className="mute center-text">Nothing delivered today.</p>
-          ) : (
-            delivered.map(d => {
-              const p = products.find(x => x.id === d.id);
-              return (
-                <div className="deliv-card" key={d.id}>
-                  {p && p.images[0] && <img src={p.images[0]} alt="" />}
-                  <div className="deliv-info">
-                    <h4>{d.name}</h4>
-                    <div className="deliv-qty">{withUnit(d.qty, d.unit)}</div>
-                  </div>
-                  <div className="deliv-check">✓</div>
-                </div>
-              );
-            })
-          )}
+          {delivered.length === 0 ? <p className="mute center-text">Nothing delivered today.</p> : delivered.map(d => {
+            const p = products.find(x => x.id === d.id);
+            return (
+              <div className="deliv-card" key={d.id}>
+                {p && p.images[0] && <img src={p.images[0]} alt="" />}
+                <div className="deliv-info"><h4>{d.name}</h4><div className="deliv-qty">{withUnit(d.qty, d.unit)}</div></div>
+                <div className="deliv-check">✓</div>
+              </div>
+            );
+          })}
         </div>
       </div>
-
     </div>
-
     {invoice && <OrderInvoice order={invoice} settings={settings} money={money} close={() => setInvoice(null)} />}
   </div>;
 }
-
 
 const blank = { name: '', category: '', description: '', price: '', buyPrice: '', oldPrice: '', unit: '', stock: '', images: [] };
 
@@ -435,17 +300,12 @@ function ShopSettings({ data, reload }) {
   const [s, setS] = useState({ ...data.settings, username: '', password: '' });
   const [newUnit, setNewUnit] = useState(''), [newCat, setNewCat] = useState('');
   const units = data.units || [], categories = data.categories || [];
-  const oldServer = data.units === undefined;
   const saveList = run(async patch => { await api('settings', 'PUT', patch); await reload(); });
   const field = (obj, set, key, label, type = 'text') => <label>{label}<input type={type} step="any" value={obj[key] ?? ''} onChange={e => set({ ...obj, [key]: e.target.value })} /></label>;
-  const addTo = (key, list, value, reset) => {
-    const v = value.trim(); reset('');
-    if (!v || list.some(x => x.toLowerCase() === v.toLowerCase())) return;
-    saveList({ [key]: [...list, v] });
-  };
+  const addTo = (key, list, value, reset) => { const v = value.trim(); reset(''); if (!v || list.some(x => x.toLowerCase() === v.toLowerCase())) return; saveList({ [key]: [...list, v] }); };
+  
   return <>
     <div className="box"><h2>Shop settings</h2>
-      {oldServer && <p className="off">⚠ The server is out of date — it isn’t returning unit lists. Stop it and run <code>npm start</code> again, then reload this page.</p>}
       {field(s, setS, 'name', 'Shop name')}{field(s, setS, 'currency', 'Currency')}
       <label>Logo<input type="file" accept="image/*" onChange={run(async e => setS({ ...s, logo: await shrink(e.target.files[0], 200) }))} /></label>
       {s.logo && <img className="thumb" src={s.logo} alt="Logo" />}
@@ -453,19 +313,12 @@ function ShopSettings({ data, reload }) {
       <button className="cta" onClick={run(async () => { await api('settings', 'PUT', s); await reload(); alert('Saved'); })}>Save settings</button>
     </div>
     <div className="box"><h2>Units &amp; categories</h2>
-      <p className="mute">Press “+ Add” — it saves immediately. These become choices in the product form.</p>
       <label>Units</label>
-      <div className="row">
-        <input value={newUnit} onChange={e => setNewUnit(e.target.value)} placeholder="e.g. kg, pcs, package, box" />
-        <button type="button" onClick={() => addTo('units', units, newUnit, setNewUnit)}>+ Add unit</button>
-      </div>
-      <div className="chips">{units.map(u => <span className="chip" key={u}>{u}<button type="button" title="Remove" onClick={() => saveList({ units: units.filter(x => x !== u) })}>✕</button></span>)}</div>
+      <div className="row"><input value={newUnit} onChange={e => setNewUnit(e.target.value)} placeholder="e.g. kg, pcs, box" /><button type="button" onClick={() => addTo('units', units, newUnit, setNewUnit)}>+ Add unit</button></div>
+      <div className="chips">{units.map(u => <span className="chip" key={u}>{u}<button type="button" onClick={() => saveList({ units: units.filter(x => x !== u) })}>✕</button></span>)}</div>
       <label>Categories</label>
-      <div className="row">
-        <input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="e.g. Drinks, Snacks" />
-        <button type="button" onClick={() => addTo('categories', categories, newCat, setNewCat)}>+ Add category</button>
-      </div>
-      <div className="chips">{categories.map(c => <span className="chip" key={c}>{c}<button type="button" title="Remove" onClick={() => saveList({ categories: categories.filter(x => x !== c) })}>✕</button></span>)}</div>
+      <div className="row"><input value={newCat} onChange={e => setNewCat(e.target.value)} placeholder="e.g. Drinks, Snacks" /><button type="button" onClick={() => addTo('categories', categories, newCat, setNewCat)}>+ Add category</button></div>
+      <div className="chips">{categories.map(c => <span className="chip" key={c}>{c}<button type="button" onClick={() => saveList({ categories: categories.filter(x => x !== c) })}>✕</button></span>)}</div>
     </div>
   </>;
 }
@@ -476,38 +329,28 @@ function ProductSettings({ data, reload }) {
   const field = (obj, set, key, label, type = 'text') => <label>{label}<input type={type} step="any" value={obj[key] ?? ''} onChange={e => set({ ...obj, [key]: e.target.value })} /></label>;
   const unitList = [...new Set([...units, ...(p.unit ? [p.unit] : [])])];
   const editing = !!p.id;
+  
   return <>
     <div className="box"><h2>{editing ? 'Edit product #' + p.id : 'Add product'}</h2>
       {field(p, setP, 'name', 'Name')}
       <label>Category<input list="category-list" value={p.category} onChange={e => setP({ ...p, category: e.target.value })} /></label>
       <datalist id="category-list">{categories.map(c => <option key={c} value={c} />)}</datalist>
       {field(p, setP, 'description', 'Description')}
-      {field(p, setP, 'price', 'Selling Price', 'number')}
+      {field(p, setP, 'price', 'Selling Price (پلورنې قیمت)', 'number')}
       {field(p, setP, 'buyPrice', 'Cost Price (د اخیستلو قیمت)', 'number')}
       {field(p, setP, 'oldPrice', 'Old price (optional)', 'number')}
-      <label>Unit<select value={p.unit ?? ''} onChange={e => setP({ ...p, unit: e.target.value })}>
-        <option value="">— none —</option>
-        {unitList.map(u => <option key={u} value={u}>{u}</option>)}
-      </select></label>
+      <label>Unit<select value={p.unit ?? ''} onChange={e => setP({ ...p, unit: e.target.value })}><option value="">— none —</option>{unitList.map(u => <option key={u} value={u}>{u}</option>)}</select></label>
       {field(p, setP, 'stock', 'Stock', 'number')}
       <label>Images<input type="file" accept="image/*" multiple onChange={run(async e => { const added = await Promise.all([...e.target.files].map(f => shrink(f, 600))); setP(v => ({ ...v, images: [...v.images, ...added] })); e.target.value = ''; })} /></label>
       <div className="row">{p.images.map((src, n) => <img key={n} className="thumb" src={src} alt="" title="Click to remove" onClick={() => setP({ ...p, images: p.images.filter((_, i) => i !== n) })} />)}</div>
-      <small>Click a picture to remove it.</small>
       <div className="row">
-        <button className="cta" style={{ flex: 1 }} onClick={run(async () => { 
-          await api('products', 'POST', { ...p, price: +p.price, buyPrice: +p.buyPrice, oldPrice: +p.oldPrice, stock: +p.stock }); 
-          setP(blank); await reload(); 
-        })}>
-          {editing ? 'Update product' : 'Save product'}
-        </button>
+        <button className="cta" style={{ flex: 1 }} onClick={run(async () => { await api('products', 'POST', { ...p, price: +p.price, buyPrice: +p.buyPrice, oldPrice: +p.oldPrice, stock: +p.stock }); setP(blank); await reload(); })}>{editing ? 'Update product' : 'Save product'}</button>
         {editing && <button type="button" style={{ flex: 1 }} onClick={() => setP(blank)}>Cancel</button>}
       </div>
     </div>
     <div className="box"><h2>All products ({data.products.length})</h2>
-      {!data.products.length && <p className="mute">No products yet. Add your first one above.</p>}
       {data.products.map(x => <div className="row" key={x.id} style={{ borderTop: '1px solid #eef1f1', paddingTop: 8 }}>
-        <img className="thumb" src={x.images[0]} alt="" />
-        <span style={{ flex: 1 }}>{x.name}<br /><small className="mute">{x.category} · {x.stock}{x.unit ? ' ' + x.unit : ''}</small></span>
+        <img className="thumb" src={x.images[0]} alt="" /><span style={{ flex: 1 }}>{x.name}<br /><small className="mute">{x.category} · {x.stock}{x.unit ? ' ' + x.unit : ''}</small></span>
         <button onClick={() => { setP(x); scrollTo(0, 0); }}>Edit</button>
         <button onClick={run(async () => { if (confirm('Delete ' + x.name + '?')) { await api('products/' + x.id, 'DELETE'); if (p.id === x.id) setP(blank); await reload(); } })}>Delete</button>
       </div>)}
@@ -532,16 +375,14 @@ function Settings({ data, reload }) {
 function App() {
   const [data, setData] = useState(), [page, setPage] = useState('shop'), [cat, setCat] = useState(''), [open, setOpen] = useState(), [cart, setCart] = useState([]), [, refresh] = useState(0);
   const reload = run(async () => { const d = await api('data'); setData(d); document.title = d.settings.name; });
+  
   useEffect(() => { 
     reload(); 
     const onUnauth = () => refresh(n => n + 1);
-    addEventListener('reload', reload); 
-    addEventListener('unauthorized', onUnauth);
-    return () => {
-      removeEventListener('reload', reload); 
-      removeEventListener('unauthorized', onUnauth);
-    }
+    addEventListener('reload', reload); addEventListener('unauthorized', onUnauth);
+    return () => { removeEventListener('reload', reload); removeEventListener('unauthorized', onUnauth); }
   }, []);
+  
   if (!data) return <p>Loading…</p>;
   const { settings, products } = data, money = n => settings.currency + Number(n).toFixed(2);
   const cats = [...new Set(products.map(p => p.category))];
@@ -549,23 +390,20 @@ function App() {
   const card = (key, img, label, price, click) => <button className="card" key={key} onClick={click}><img src={img} alt="" /><span>{label}</span>{price && <b>{price}</b>}</button>;
   const needLogin = page !== 'shop' && !token;
   
+  // دلته مو د ډشبورډ لپاره پلنوالی (maxWidth) زیات کړی دی
   return <>
     <header>{settings.logo && <img src={settings.logo} alt="" />}<h1>{settings.name}</h1></header>
     <nav>{['shop', 'cart', 'dashboard', 'settings'].map(n => <button key={n} className={page === n ? 'on' : ''} onClick={() => { setPage(n); setCat(''); if (n === 'shop') reload(); }}>{n}{n === 'cart' && cart.length ? ` (${cart.length})` : ''}</button>)}</nav>
-    <main>
-      {needLogin && <Login done={() => refresh(n => n + 1)} />}
     
+    <main style={{ maxWidth: page === 'dashboard' ? '1200px' : '720px' }}>
+      {needLogin && <Login done={() => refresh(n => n + 1)} />}
       {page === 'shop' && <>
         <div className="row cats">
           <button className={cat === '' ? 'on' : ''} onClick={() => setCat('')}>All</button>
           {cats.map(c => <button key={c} className={cat === c ? 'on' : ''} onClick={() => setCat(c)}>{c}</button>)}
         </div>
         <div className="grid">
-          {products
-            .filter(p => !cat || p.category === cat)
-            .map(p => card(p.id, p.images[0], p.name,
-              <>{money(p.price)}{p.unit && <small> / {p.unit}</small>}</>,
-              () => setOpen(p)))}
+          {products.filter(p => !cat || p.category === cat).map(p => card(p.id, p.images[0], p.name, <>{money(p.price)}{p.unit && <small> / {p.unit}</small>}</>, () => setOpen(p)))}
         </div>
         {!products.length && <p>No products yet. Add them in Settings → Products.</p>}
       </>}
