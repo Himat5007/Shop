@@ -103,3 +103,82 @@ small{font-weight:400;color:#667;font-size:12px}
 .deliv-info h4 { margin: 0 0 5px 0; font-size: 15px; color: #114b32; }
 .deliv-qty { font-size: 16px; font-weight: bold; color: #059669; }
 .deliv-check { position: absolute; right: 15px; bottom: 15px; background: #10b981; color: #fff; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+
+/* =========================================
+   NEW ORDER FORM / INVOICE DESIGN
+   ========================================= */
+
+.invoice-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 1000;
+  display: flex; justify-content: center; align-items: flex-start; padding: 20px; overflow-y: auto;
+}
+
+.invoice-document {
+  background: #fff; width: 100%; max-width: 850px; padding: 40px 50px;
+  position: relative; color: #333; font-family: Arial, Helvetica, sans-serif;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.3); margin-bottom: 40px;
+}
+
+.invoice-close {
+  position: absolute; top: 20px; right: 20px; background: none; border: none;
+  font-size: 24px; color: #999; cursor: pointer; z-index: 10;
+}
+.invoice-close:hover { color: #d92d20; }
+
+/* آبي کرښې */
+.invoice-top-line, .invoice-bottom-line { height: 12px; background: #00c0ce; position: absolute; left: 0; right: 0; }
+.invoice-top-line { top: 0; }
+.invoice-bottom-line { bottom: 0; }
+.invoice-divider { border-bottom: 2px solid #00c0ce; margin: 15px 0 30px 0; }
+
+/* سر برخه */
+.invoice-header { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; }
+.invoice-header h1 { color: #00c0ce; font-size: 38px; margin: 0; font-weight: bold; letter-spacing: 1px; }
+.invoice-logo { width: 85px !important; height: 85px !important; object-fit: contain; border-radius: 50%; }
+.invoice-logo-placeholder { width: 85px; height: 85px; background: #f39c12; color: #fff; font-weight: bold; font-size: 18px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+
+/* منځپانګه */
+.invoice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; margin-bottom: 30px; font-size: 13px; color: #444; }
+.invoice-col h3 { font-size: 14px; font-weight: bold; color: #111; margin: 0 0 8px 0; }
+.invoice-col p { margin: 3px 0; line-height: 1.4; }
+.invoice-col label { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; cursor: pointer; color: #555; }
+.invoice-col input[type="checkbox"] { accent-color: #00c0ce; }
+
+/* جدول معلوماتو */
+.invoice-meta-table { width: 100%; background: #f8f9fa; padding: 12px; border-radius: 6px; font-size: 13px; border-collapse: collapse; }
+.invoice-meta-table td { padding: 4px 8px; }
+.invoice-meta-table td:first-child { color: #777; width: 50%; }
+.invoice-meta-table td:last-child { text-align: right; font-weight: 600; color: #333; }
+
+/* د جنس جدول */
+.invoice-items-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 13px; }
+.invoice-items-table th { border-top: 2px solid #00c0ce; border-bottom: 1px solid #ddd; padding: 12px 8px; text-align: left; color: #111; font-weight: bold; background: #fff; }
+.invoice-items-table td { padding: 12px 8px; border-bottom: 1px solid #eee; color: #444; }
+.invoice-items-table th:first-child, .invoice-items-table td:first-child { color: #888; }
+
+/* د ټول مقدار برخه */
+.invoice-totals-wrapper { display: flex; justify-content: flex-end; margin-bottom: 50px; }
+.invoice-totals { width: 280px; font-size: 14px; }
+.invoice-totals div { display: flex; justify-content: space-between; padding: 6px 0; color: #555; }
+.invoice-totals .grand-total { border-top: 1px solid #ddd; padding-top: 12px; margin-top: 8px; font-weight: bold; color: #00c0ce; font-size: 16px; }
+
+/* د فورمې پای */
+.invoice-footer { font-size: 13px; color: #555; margin-bottom: 10px; }
+.invoice-footer p { margin: 4px 0; }
+.invoice-footer .mute { color: #999; font-size: 12px; }
+
+/* د چاپ لپاره */
+@media print {
+  body * { visibility: hidden; }
+  .invoice-overlay { position: absolute; inset: 0; background: #fff; padding: 0; display: block; }
+  .invoice-document { box-shadow: none; max-width: 100%; padding: 20px; margin: 0; }
+  .invoice-document * { visibility: visible; }
+  .invoice-close { display: none; }
+}
+
+
+
+
+
+
