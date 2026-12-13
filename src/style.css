@@ -53,6 +53,61 @@ small{font-weight:400;color:#667;font-size:12px}
   .order-list { display: grid; grid-template-columns: 1fr 1fr; }
 }
 
+/* --- Order Invoice Modal --- */
+.invoice-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100;
+  display: flex; justify-content: center; align-items: flex-start; padding: 20px; overflow-y: auto;
+}
+.invoice-document {
+  background: #fff; width: 100%; max-width: 800px; padding: 40px;
+  border-radius: 8px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); position: relative;
+  color: #333; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+.invoice-close {
+  position: absolute; top: 20px; right: 20px; background: none; border: none;
+  font-size: 24px; color: #999; cursor: pointer;
+}
+.invoice-close:hover { color: #d92d20; }
+
+.invoice-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.invoice-header h1 { color: #14998e; font-size: 36px; margin: 0; font-weight: 700; }
+.invoice-logo { width: 80px; height: 80px; object-fit: contain; border-radius: 50%; }
+.invoice-logo-placeholder { width: 80px; height: 80px; background: #f5a623; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: bold; }
+.invoice-line { border-bottom: 2px solid #14998e; margin-bottom: 30px; }
+
+.invoice-top-details { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 30px; }
+.invoice-customer h3 { font-size: 16px; margin-top: 0; margin-bottom: 10px; }
+.invoice-customer p { margin: 4px 0; color: #555; font-size: 14px; }
+.invoice-notes { margin-top: 20px !important; }
+
+.invoice-meta-box { background: #f8f9fa; padding: 15px; border-radius: 6px; font-size: 14px; display: flex; flex-direction: column; gap: 10px; }
+.invoice-meta-box div { display: flex; justify-content: space-between; }
+.invoice-meta-box span:first-child { color: #667; }
+
+.invoice-methods { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 30px; font-size: 14px; }
+.invoice-methods h4 { margin-top: 0; margin-bottom: 10px; font-size: 15px; }
+.invoice-methods label { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; color: #555; }
+
+.invoice-table { width: 100%; border-collapse: collapse; margin-bottom: 30px; font-size: 14px; }
+.invoice-table th { text-align: left; padding: 12px 10px; border-bottom: 2px solid #14998e; font-weight: 600; }
+.invoice-table th:last-child, .invoice-table td:last-child { text-align: right; }
+.invoice-table td { padding: 12px 10px; border-bottom: 1px solid #eef1f1; color: #555; }
+
+.invoice-totals { width: 300px; margin-left: auto; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+.total-row { display: flex; justify-content: space-between; color: #555; }
+.grand-total { font-size: 18px; font-weight: bold; color: #14998e; border-top: 2px solid #eef1f1; padding-top: 10px; margin-top: 5px; }
+
+.invoice-footer { margin-top: 50px; font-size: 12px; color: #889; text-align: center; border-top: 1px solid #eef1f1; padding-top: 20px; }
+
+/* د کاغذ لپاره چاپ کول (Print) */
+@media print {
+  body * { visibility: hidden; }
+  .invoice-overlay { position: absolute; inset: 0; background: #fff; padding: 0; }
+  .invoice-document, .invoice-document * { visibility: visible; }
+  .invoice-document { box-shadow: none; padding: 0; max-width: 100%; }
+  .invoice-close { display: none; }
+}
+
 .box button.on{background:#14998e;color:#fff;border-color:#14998e}
 .cats{margin:0 0 10px;gap:6px}
 .cats button{font-size:14px;padding:6px 12px;border-radius:20px}
